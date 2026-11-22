@@ -1,1 +1,55 @@
 @import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --console-rail-w: clamp(148px, 14.2857vw, 280px);
+}
+
+/* Mobile web zoom-out feel so phone screens fit full UI layouts clearly */
+@media (max-width: 639px) {
+  html:not(.console-mode) {
+    font-size: 13px;
+  }
+}
+
+[data-gamepad-focused="true"] {
+  outline: 3px solid rgba(56, 189, 248, 0.95) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.28), 0 10px 25px -5px rgba(14, 165, 233, 0.4) !important;
+  transform: translateY(-1px);
+  transition: box-shadow 140ms ease, transform 140ms ease, outline-color 140ms ease;
+}
+
+/* Console Mode: automatically enabled when a controller is detected */
+html.console-mode {
+  font-size: 16.5px;
+}
+
+@media (min-width: 1280px) {
+  html.console-mode {
+    font-size: 17.5px;
+  }
+}
+
+@media (min-width: 1600px) {
+  html.console-mode {
+    font-size: 19px;
+  }
+}
+
+html.console-mode [data-gamepad-focused="true"] {
+  outline: 4px solid rgba(56, 189, 248, 1) !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 8px rgba(56, 189, 248, 0.34), 0 14px 30px -6px rgba(14, 165, 233, 0.5) !important;
+  transform: scale(1.015);
+}
+
+/* Keep full-screen views & modals cleanly inside the right 6/7th area next to the left 1/7th Console rail */
+html.console-mode .w-screen {
+  width: 100%;
+}
+
+html.console-mode .fixed.inset-0:not([data-console-rail="true"]) {
+  left: var(--console-rail-w);
+  width: auto;
+}

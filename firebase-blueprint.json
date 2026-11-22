@@ -59,12 +59,45 @@
         },
         "theme": {
           "type": "string",
-          "description": "Visual theme of the map",
-          "enum": ["Grassland", "Volcano", "Cyber", "Underground"]
+          "description": "Visual theme name (built-in or AI/add-on custom theme)",
+          "maxLength": 60
+        },
+        "gameMode": {
+          "type": "string",
+          "description": "Map gameplay mode: classic, coin_hunt (Coin Vault), speed_trial, hardcore (One Life), or low_gravity",
+          "enum": ["classic", "coin_hunt", "speed_trial", "hardcore", "low_gravity"]
+        },
+        "timeLimitSec": {
+          "type": "number",
+          "description": "Optional countdown time limit in seconds for speed_trial mode"
+        },
+        "customThemeJson": {
+          "type": "string",
+          "description": "Optional JSON serialized CustomTheme palette and sky configuration",
+          "maxLength": 4000
+        },
+        "themeZonesJson": {
+          "type": "string",
+          "description": "Optional JSON serialized multi-theme zone dividers and fade transitions",
+          "maxLength": 12000
+        },
+        "remixedFromJson": {
+          "type": "string",
+          "description": "Optional JSON serialized RemixedFromInfo pointing to the source map",
+          "maxLength": 1000
         },
         "createdAt": {
           "type": "string",
           "description": "ISO timestamp of publication"
+        },
+        "isAiGenerated": {
+          "type": "boolean",
+          "description": "Whether the map project was created by Game.ai"
+        },
+        "aiPrompt": {
+          "type": "string",
+          "description": "Prompt used by Game.ai to generate this map",
+          "maxLength": 500
         }
       },
       "required": ["title", "authorName", "elementsJson", "verified"]
@@ -188,7 +221,7 @@
         },
         "addonDataJson": {
           "type": "string",
-          "description": "Serialized blocks, hats, and colors data",
+          "description": "Serialized blocks, hats, colors, and themes data",
           "maxLength": 500000
         },
         "installCount": {
@@ -206,6 +239,10 @@
         "updatedAt": {
           "type": "string",
           "description": "Last updated timestamp"
+        },
+        "isAiGenerated": {
+          "type": "boolean",
+          "description": "Whether the add-on was created/coded by Game.ai"
         }
       },
       "required": ["id", "title", "authorName", "addonDataJson"]
@@ -293,6 +330,125 @@
         }
       },
       "required": ["username", "passwordHash", "profileId"]
+    },
+    "AiTrainingLesson": {
+      "title": "AiTrainingLesson",
+      "description": "Community-contributed Game.ai architect training instructions stored globally",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique training lesson ID",
+          "maxLength": 64
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Creator username",
+          "maxLength": 32
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Creator ID",
+          "maxLength": 128
+        },
+        "instructions": {
+          "type": "string",
+          "description": "Raw user-written level building instructions",
+          "maxLength": 1800
+        },
+        "directivesJson": {
+          "type": "string",
+          "description": "Serialized JSON array of selected style directives",
+          "maxLength": 1500
+        },
+        "compiledPlaybook": {
+          "type": "string",
+          "description": "Compiled Game.ai architect playbook text",
+          "maxLength": 1600
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short summary of learned design rules",
+          "maxLength": 260
+        },
+        "extractedRulesJson": {
+          "type": "string",
+          "description": "Serialized JSON array of extracted rules",
+          "maxLength": 2000
+        },
+        "upvotes": {
+          "type": "number",
+          "description": "Number of community upvotes for this training lesson"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp"
+        }
+      },
+      "required": ["id", "authorName", "compiledPlaybook", "summary"]
+    },
+    "World": {
+      "title": "World",
+      "description": "A sequential Mario-style campaign world made from ordered player levels",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique World ID (e.g. WLD-XXXXX)",
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "description": "Name of the World",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the World campaign",
+          "maxLength": 240
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Creator display name",
+          "maxLength": 32
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Creator user ID",
+          "maxLength": 128
+        },
+        "levelsJson": {
+          "type": "string",
+          "description": "Serialized ordered list of world stage entries and level snapshots",
+          "maxLength": 850000
+        },
+        "playCount": {
+          "type": "number",
+          "description": "Total world plays"
+        },
+        "clearCount": {
+          "type": "number",
+          "description": "Total world completions"
+        },
+        "likesCount": {
+          "type": "number",
+          "description": "Total stars/likes"
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the world is published to Explore"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO last update timestamp"
+        }
+      },
+      "required": ["id", "title", "authorName", "levelsJson"]
     }
   },
   "firestore": {
@@ -307,6 +463,12 @@
         "$ref": "#/entities/GameMap"
       },
       "description": "Public published platformer maps created by players"
+    },
+    "/worlds/{worldId}": {
+      "schema": {
+        "$ref": "#/entities/World"
+      },
+      "description": "Published Mario-style sequential level Worlds created by players"
     },
     "/parties/{partyId}": {
       "schema": {
@@ -325,6 +487,12 @@
         "$ref": "#/entities/Profile"
       },
       "description": "Player profiles with avatar and game stats"
+    },
+    "/ai_training/{lessonId}": {
+      "schema": {
+        "$ref": "#/entities/AiTrainingLesson"
+      },
+      "description": "Community-submitted Game.ai architect training lessons that train Game.ai for all players"
     }
   }
 }

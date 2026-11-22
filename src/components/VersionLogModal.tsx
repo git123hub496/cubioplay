@@ -1,6 +1,6 @@
 import React from 'react';
-import { X, Sparkles, History, Check } from 'lucide-react';
-import { sounds } from '../services/sound';
+import { Sparkles, History, Check } from 'lucide-react';
+import { FullScreenGlassShell } from './FullScreenGlassShell';
 
 interface VersionLogModalProps {
   onClose: () => void;
@@ -8,109 +8,74 @@ interface VersionLogModalProps {
 
 export const VersionLogModal: React.FC<VersionLogModalProps> = ({ onClose }) => {
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-150"
+    <FullScreenGlassShell
+      title="Version Log"
+      subtitle="Release history and updates"
+      icon={<History className="w-5 h-5 text-indigo-600 dark:text-indigo-300" />}
+      onBack={onClose}
+      backLabel="Back to Home"
+      maxWidthClass="max-w-3xl"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-3xl backdrop-blur-2xl bg-neutral-900/90 border border-white/20 p-6 shadow-2xl relative overflow-hidden flex flex-col gap-5 text-white"
-      >
-        {/* Ambient Top Glow */}
-        <div className="absolute top-0 inset-x-0 h-28 bg-radial from-indigo-500/20 via-transparent to-transparent pointer-events-none" />
-
-        {/* Modal Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-white/10">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-2xl backdrop-blur-md bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
-              <History className="w-4 h-4" />
+      <div className="flex flex-col gap-4">
+        {/* Version 3.0 (Current) */}
+        <div className="p-6 rounded-3xl backdrop-blur-2xl bg-white/65 dark:bg-white/[0.08] border border-white/85 dark:border-white/20 shadow-xl">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="text-base font-black text-indigo-700 dark:text-indigo-300">Version 3.0</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/40 text-[10px] font-black uppercase tracking-wider">
+                Current
+              </span>
             </div>
-            <div>
-              <h2 className="text-lg font-black tracking-tight text-white">Version Log</h2>
-              <p className="text-xs text-neutral-400">Release history and updates</p>
-            </div>
+            <Sparkles className="w-4 h-4 text-indigo-500 dark:text-indigo-300" />
           </div>
-
-          <button
-            onClick={() => {
-              sounds.playClick();
-              onClose();
-            }}
-            className="p-2 rounded-xl backdrop-blur-md bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white border border-white/10 transition cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <ul className="text-sm text-slate-700 dark:text-slate-200 space-y-2 font-medium pl-1">
+            <li className="flex items-start gap-2.5">
+              <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5" />
+              <span>Added Addon Studio</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5" />
+              <span>Added Password Security</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5" />
+              <span>Public Profiles</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5" />
+              <span>Christmas Addon: Hats, Snowmen, Presents, Theme, and Home Screen</span>
+            </li>
+          </ul>
         </div>
 
-        {/* Versions Timeline */}
-        <div className="flex flex-col gap-3.5 max-h-[60vh] overflow-y-auto pr-1">
-          {/* Version 3.0 (Current) */}
-          <div className="p-4 rounded-2xl backdrop-blur-xl bg-white/5 border border-indigo-500/30 relative overflow-hidden">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-black text-indigo-300">Version 3.0</span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-black uppercase tracking-wider">
-                  Current
-                </span>
-              </div>
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-            </div>
-            <ul className="text-xs text-neutral-300 space-y-1.5 font-medium pl-1">
-              <li className="flex items-start gap-2">
-                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                <span>Added Addon Studio</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                <span>Added Password Security</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                <span>Public Profiles</span>
-              </li>
-            </ul>
+        {/* Version 2.0 */}
+        <div className="p-6 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 shadow-lg">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-base font-black text-slate-800 dark:text-white">Version 2.0</span>
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">October Update</span>
           </div>
-
-          {/* Version 2.0 */}
-          <div className="p-4 rounded-2xl backdrop-blur-xl bg-white/5 border border-white/10">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-black text-neutral-300">Version 2.0</span>
-              <span className="text-[10px] font-bold text-neutral-500">October Update</span>
-            </div>
-            <ul className="text-xs text-neutral-400 space-y-1.5 font-medium pl-1">
-              <li className="flex items-start gap-2">
-                <Check className="w-3.5 h-3.5 text-neutral-500 shrink-0 mt-0.5" />
-                <span>Added Addons and Halloween Addon</span>
-              </li>
-            </ul>
-          </div>
-
-          {/* Version 1.0 */}
-          <div className="p-4 rounded-2xl backdrop-blur-xl bg-white/5 border border-white/10">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-black text-neutral-300">Version 1.0</span>
-              <span className="text-[10px] font-bold text-neutral-500">Initial Release</span>
-            </div>
-            <ul className="text-xs text-neutral-400 space-y-1.5 font-medium pl-1">
-              <li className="flex items-start gap-2">
-                <Check className="w-3.5 h-3.5 text-neutral-500 shrink-0 mt-0.5" />
-                <span>Base game and Map Editor</span>
-              </li>
-            </ul>
-          </div>
+          <ul className="text-sm text-slate-700 dark:text-slate-200 space-y-2 font-medium pl-1">
+            <li className="flex items-start gap-2.5">
+              <Check className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 mt-0.5" />
+              <span>Added Addons and Halloween Addon</span>
+            </li>
+          </ul>
         </div>
 
-        {/* Footer Close Button */}
-        <button
-          onClick={() => {
-            sounds.playClick();
-            onClose();
-          }}
-          className="w-full py-2.5 rounded-2xl backdrop-blur-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white transition cursor-pointer"
-        >
-          Close
-        </button>
+        {/* Version 1.0 */}
+        <div className="p-6 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 shadow-lg">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-base font-black text-slate-800 dark:text-white">Version 1.0</span>
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">Initial Release</span>
+          </div>
+          <ul className="text-sm text-slate-700 dark:text-slate-200 space-y-2 font-medium pl-1">
+            <li className="flex items-start gap-2.5">
+              <Check className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 mt-0.5" />
+              <span>Base game and Map Editor</span>
+            </li>
+          </ul>
+        </div>
       </div>
-    </div>
+    </FullScreenGlassShell>
   );
 };

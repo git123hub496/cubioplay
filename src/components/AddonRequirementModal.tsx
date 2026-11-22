@@ -5,9 +5,18 @@ import {
   isHalloweenEnabled,
   addHalloweenAddon,
   enableHalloweenAddon,
+  isChristmasAdded,
+  isChristmasEnabled,
+  addChristmasAddon,
+  enableChristmasAddon,
+  isThanksgivingAdded,
+  isThanksgivingEnabled,
+  addThanksgivingAddon,
+  enableThanksgivingAddon,
 } from '../services/addonService';
 import { sounds } from '../services/sound';
-import { AlertCircle, Download, Check, Sparkles, X, Play } from 'lucide-react';
+import { AlertCircle, Download, Check, Sparkles, Play, Snowflake, Leaf } from 'lucide-react';
+import { FullScreenGlassShell } from './FullScreenGlassShell';
 
 interface AddonRequirementModalProps {
   map: GameMap;
@@ -20,127 +29,225 @@ export const AddonRequirementModal: React.FC<AddonRequirementModalProps> = ({
   onProceed,
   onClose,
 }) => {
-  const [added, setAdded] = useState(isHalloweenAdded());
-  const [enabled, setEnabled] = useState(isHalloweenEnabled());
+  const requiresHalloween =
+    map.theme === 'Halloween' ||
+    Boolean(map.elements && map.elements.some((e) => e.type === 'pumpkin' || e.type === 'jackolantern'));
+
+  const requiresChristmas =
+    map.theme === 'Christmas' ||
+    Boolean(
+      map.elements &&
+        map.elements.some(
+          (e) =>
+            e.type === 'snowman' ||
+            e.type === 'present' ||
+            e.type === 'christmastree' ||
+            e.type === 'candycane'
+        )
+    );
+
+  const requiresThanksgiving =
+    map.theme === 'Thanksgiving' ||
+    Boolean(
+      map.elements &&
+        map.elements.some(
+          (e) =>
+            e.type === 'turkey' ||
+            e.type === 'cornucopia' ||
+            e.type === 'pumpkinpie' ||
+            e.type === 'haybale'
+        )
+    );
+
+  const [halloweenAdded, setHalloweenAdded] = useState(isHalloweenAdded());
+  const [halloweenEnabled, setHalloweenEnabled] = useState(isHalloweenEnabled());
+  const [christmasAdded, setChristmasAdded] = useState(isChristmasAdded());
+  const [christmasEnabled, setChristmasEnabled] = useState(isChristmasEnabled());
+  const [thanksgivingAdded, setThanksgivingAdded] = useState(isThanksgivingAdded());
+  const [thanksgivingEnabled, setThanksgivingEnabled] = useState(isThanksgivingEnabled());
 
   useEffect(() => {
     const handleUpdate = () => {
-      setAdded(isHalloweenAdded());
-      setEnabled(isHalloweenEnabled());
+      setHalloweenAdded(isHalloweenAdded());
+      setHalloweenEnabled(isHalloweenEnabled());
+      setChristmasAdded(isChristmasAdded());
+      setChristmasEnabled(isChristmasEnabled());
+      setThanksgivingAdded(isThanksgivingAdded());
+      setThanksgivingEnabled(isThanksgivingEnabled());
     };
     window.addEventListener('cag_addon_update', handleUpdate);
     return () => window.removeEventListener('cag_addon_update', handleUpdate);
   }, []);
 
-  const handleDownload = () => {
+  const handleDownloadHalloween = () => {
     sounds.playClick();
     addHalloweenAddon();
-    setAdded(true);
+    setHalloweenAdded(true);
   };
 
-  const handleEnable = () => {
+  const handleEnableHalloween = () => {
     sounds.playVictory();
     enableHalloweenAddon();
-    setEnabled(true);
+    setHalloweenEnabled(true);
   };
 
+  const handleDownloadChristmas = () => {
+    sounds.playClick();
+    addChristmasAddon();
+    setChristmasAdded(true);
+  };
+
+  const handleEnableChristmas = () => {
+    sounds.playVictory();
+    enableChristmasAddon();
+    setChristmasEnabled(true);
+  };
+
+  const handleDownloadThanksgiving = () => {
+    sounds.playClick();
+    addThanksgivingAddon();
+    setThanksgivingAdded(true);
+  };
+
+  const handleEnableThanksgiving = () => {
+    sounds.playVictory();
+    enableThanksgivingAddon();
+    setThanksgivingEnabled(true);
+  };
+
+  const isHalloweenReady = !requiresHalloween || (halloweenAdded && halloweenEnabled);
+  const isChristmasReady = !requiresChristmas || (christmasAdded && christmasEnabled);
+  const isThanksgivingReady = !requiresThanksgiving || (thanksgivingAdded && thanksgivingEnabled);
+  const allReady = isHalloweenReady && isChristmasReady && isThanksgivingReady;
+
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+    <FullScreenGlassShell
+      title="Add-ons Required"
+      subtitle={`Target course: ${map.title}`}
+      icon={<AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-300" />}
+      onBack={onClose}
+      backLabel="Cancel"
+      maxWidthClass="max-w-xl"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-3xl backdrop-blur-2xl bg-black/80 border border-white/20 p-6 shadow-2xl relative overflow-hidden flex flex-col gap-5 text-white"
-      >
-        {/* Ambient Warm Orange/Purple Glow */}
-        <div className="absolute top-0 inset-x-0 h-32 bg-radial from-orange-500/25 via-purple-600/15 to-transparent pointer-events-none" />
-
-        {/* Modal Header */}
-        <div className="flex items-start justify-between pb-3 border-b border-white/10 relative z-10">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-2xl backdrop-blur-md bg-orange-500/20 text-orange-400 border border-orange-500/30">
-              <AlertCircle className="w-5 h-5" />
+      <div className="backdrop-blur-2xl bg-white/60 dark:bg-white/[0.08] border border-white/85 dark:border-white/20 rounded-3xl p-6 shadow-xl space-y-5">
+        {requiresThanksgiving && (
+          <div className="p-5 rounded-2xl backdrop-blur-xl bg-amber-800/10 dark:bg-amber-800/20 border-2 border-amber-800/70 dark:border-amber-700 space-y-3">
+            <div className="text-sm font-black text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
+              <Leaf className="w-4 h-4 text-amber-800 dark:text-amber-300" />
+              <span>Thanksgiving Harvest Addon</span>
             </div>
-            <div>
-              <h2 className="text-base font-black tracking-tight text-white leading-tight">
-                These Addons are required to play this map
-              </h2>
-              <p className="text-xs text-neutral-400 mt-0.5">
-                Target course: <span className="text-indigo-300 font-bold">{map.title}</span>
-              </p>
+            <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+              Required for Thanksgiving sunset sky, Tom Turkeys, cornucopias, pumpkin pies, hay bales, and harvest hats.
+            </p>
+            <div className="flex items-center justify-between pt-2 border-t border-amber-800/25 text-xs">
+              <span className="text-slate-600 dark:text-slate-300 font-medium">Addon Status:</span>
+              {thanksgivingEnabled ? (
+                <span className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5" />
+                  Enabled
+                </span>
+              ) : thanksgivingAdded ? (
+                <span className="font-bold text-amber-800 dark:text-amber-300">Downloaded (Needs Activation)</span>
+              ) : (
+                <span className="font-bold text-slate-500 dark:text-slate-400">Not Downloaded</span>
+              )}
             </div>
-          </div>
-
-          <button
-            onClick={() => {
-              sounds.playClick();
-              onClose();
-            }}
-            className="p-1.5 rounded-xl backdrop-blur-md bg-white/5 hover:bg-white/10 text-neutral-400 hover:text-white border border-white/10 transition cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Required Addon Card */}
-        <div className="p-4 rounded-2xl backdrop-blur-xl bg-orange-950/20 border border-orange-500/30 relative overflow-hidden">
-          <div className="flex items-start justify-between mb-2">
-            <div>
-              <div className="text-sm font-black text-orange-300 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-orange-400" />
-                <span>Halloween Addon</span>
-              </div>
-              <p className="text-xs text-neutral-300 mt-1 leading-relaxed">
-                Required for Halloween midnight sky, pumpkins, glowing jack-o'-lanterns, and festive costumes.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-3 flex items-center justify-between pt-3 border-t border-orange-500/20 text-xs">
-            <span className="text-neutral-400 font-medium">Addon Status:</span>
-            {enabled ? (
-              <span className="font-bold text-emerald-400 flex items-center gap-1">
-                <Check className="w-3.5 h-3.5" />
-                Enabled
-              </span>
-            ) : added ? (
-              <span className="font-bold text-amber-300">Downloaded (Needs Activation)</span>
-            ) : (
-              <span className="font-bold text-neutral-400">Not Downloaded</span>
+            {!thanksgivingEnabled && (
+              <button
+                onClick={!thanksgivingAdded ? handleDownloadThanksgiving : handleEnableThanksgiving}
+                className="w-full py-2.5 rounded-2xl bg-amber-800 hover:bg-amber-700 text-white font-black text-xs flex items-center justify-center gap-2 shadow transition cursor-pointer"
+              >
+                {!thanksgivingAdded ? <Download className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />}
+                <span>{!thanksgivingAdded ? 'Download Thanksgiving Addon' : 'Enable Thanksgiving Addon'}</span>
+              </button>
             )}
           </div>
-        </div>
+        )}
 
-        {/* Actions Flow: Download -> Enable -> Play */}
-        <div className="flex flex-col gap-2.5 relative z-10">
-          {!added ? (
-            <button
-              onClick={handleDownload}
-              className="w-full py-3.5 rounded-2xl backdrop-blur-xl bg-orange-500/90 hover:bg-orange-400 text-black font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-orange-500/20 transition transform active:scale-95 cursor-pointer"
-            >
-              <Download className="w-4 h-4" />
-              <span>Download</span>
-            </button>
-          ) : !enabled ? (
-            <button
-              onClick={handleEnable}
-              className="w-full py-3.5 rounded-2xl backdrop-blur-xl bg-emerald-500/90 hover:bg-emerald-400 text-black font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-emerald-500/20 transition transform active:scale-95 cursor-pointer"
-            >
-              <Check className="w-4 h-4" />
-              <span>Enable</span>
-            </button>
-          ) : (
+        {requiresChristmas && (
+          <div className="p-5 rounded-2xl backdrop-blur-xl bg-red-500/10 dark:bg-red-500/15 border-2 border-red-500/70 space-y-3">
+            <div className="text-sm font-black text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5">
+              <Snowflake className="w-4 h-4 text-sky-600 dark:text-sky-300" />
+              <span>Christmas Winter Addon</span>
+            </div>
+            <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+              Required for snowy winter theme, snowmen, presents, decorated pine trees, candy canes, and winter hats.
+            </p>
+            <div className="flex items-center justify-between pt-2 border-t border-emerald-400/25 text-xs">
+              <span className="text-slate-600 dark:text-slate-300 font-medium">Addon Status:</span>
+              {christmasEnabled ? (
+                <span className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5" />
+                  Enabled
+                </span>
+              ) : christmasAdded ? (
+                <span className="font-bold text-amber-700 dark:text-amber-300">Downloaded (Needs Activation)</span>
+              ) : (
+                <span className="font-bold text-slate-500 dark:text-slate-400">Not Downloaded</span>
+              )}
+            </div>
+            {!christmasEnabled && (
+              <button
+                onClick={!christmasAdded ? handleDownloadChristmas : handleEnableChristmas}
+                className="w-full py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-black text-xs flex items-center justify-center gap-2 shadow transition cursor-pointer"
+              >
+                {!christmasAdded ? <Download className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />}
+                <span>{!christmasAdded ? 'Download Christmas Addon' : 'Enable Christmas Addon'}</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {requiresHalloween && (
+          <div className="p-5 rounded-2xl backdrop-blur-xl bg-orange-500/10 dark:bg-orange-500/15 border-2 border-orange-500/75 space-y-3">
+            <div className="text-sm font-black text-orange-800 dark:text-orange-200 flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-orange-600 dark:text-orange-300" />
+              <span>Halloween Addon</span>
+            </div>
+            <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+              Required for Halloween sky, pumpkins, glowing jack-o'-lanterns, and festive costumes.
+            </p>
+            <div className="flex items-center justify-between pt-2 border-t border-orange-400/25 text-xs">
+              <span className="text-slate-600 dark:text-slate-300 font-medium">Addon Status:</span>
+              {halloweenEnabled ? (
+                <span className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5" />
+                  Enabled
+                </span>
+              ) : halloweenAdded ? (
+                <span className="font-bold text-amber-700 dark:text-amber-300">Downloaded (Needs Activation)</span>
+              ) : (
+                <span className="font-bold text-slate-500 dark:text-slate-400">Not Downloaded</span>
+              )}
+            </div>
+            {!halloweenEnabled && (
+              <button
+                onClick={!halloweenAdded ? handleDownloadHalloween : handleEnableHalloween}
+                className="w-full py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-white font-black text-xs flex items-center justify-center gap-2 shadow transition cursor-pointer"
+              >
+                {!halloweenAdded ? <Download className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />}
+                <span>{!halloweenAdded ? 'Download Halloween Addon' : 'Enable Halloween Addon'}</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="flex flex-col gap-2.5 pt-2">
+          {allReady ? (
             <button
               onClick={() => {
                 sounds.playClick();
                 onProceed();
               }}
-              className="w-full py-3.5 rounded-2xl backdrop-blur-xl bg-emerald-500/90 hover:bg-emerald-400 text-black font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-emerald-500/20 transition transform active:scale-95 cursor-pointer"
+              className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg transition cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>Play Map Now</span>
             </button>
+          ) : (
+            <div className="text-center text-xs text-slate-600 dark:text-slate-300 font-medium">
+              Download and enable the required addon above to play this map.
+            </div>
           )}
 
           <button
@@ -148,12 +255,12 @@ export const AddonRequirementModal: React.FC<AddonRequirementModalProps> = ({
               sounds.playClick();
               onClose();
             }}
-            className="w-full py-2.5 rounded-2xl backdrop-blur-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-neutral-300 hover:text-white transition cursor-pointer"
+            className="w-full py-2.5 rounded-2xl bg-white/75 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-white/90 dark:border-white/20 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white transition cursor-pointer"
           >
             Cancel
           </button>
         </div>
       </div>
-    </div>
+    </FullScreenGlassShell>
   );
 };

@@ -2,13 +2,22 @@ import React, { useState } from 'react';
 import { GameMap } from '../types';
 import { likeMap, hasLikedMap } from '../services/mapStorage';
 import { sounds } from '../services/sound';
-import { Trophy, RotateCcw, ArrowRight, Heart, Share2, Check, Cloud, CheckCircle2 } from 'lucide-react';
+import { Trophy, RotateCcw, ArrowRight, Heart, Share2, Check, Cloud } from 'lucide-react';
+import { FullScreenGlassShell } from './FullScreenGlassShell';
 
 interface VictoryModalProps {
   map: GameMap;
   clearTimeMs: number;
   deaths: number;
   isVerificationMode?: boolean;
+  worldProgress?: {
+    worldTitle: string;
+    currentStageIndex: number;
+    totalStages: number;
+    hasNextStage: boolean;
+  } | null;
+  onNextWorldStage?: () => void;
+  onReturnToWorldTimeline?: () => void;
   onReplay: () => void;
   onPlayAnother?: () => void;
   onBackToMenu: () => void;
@@ -20,6 +29,9 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
   clearTimeMs,
   deaths,
   isVerificationMode = false,
+  worldProgress = null,
+  onNextWorldStage,
+  onReturnToWorldTimeline,
   onReplay,
   onPlayAnother,
   onBackToMenu,
@@ -50,55 +62,83 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="backdrop-blur-2xl bg-black/75 border border-white/20 rounded-3xl max-w-md w-full p-6 shadow-2xl text-center relative overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        {/* Decorative ambient glow */}
-        <div className="absolute top-0 inset-x-0 h-32 bg-radial from-amber-500/20 via-transparent to-transparent pointer-events-none"></div>
+  const titleText = isVerificationMode
+    ? 'Map Verified!'
+    : worldProgress && !worldProgress.hasNextStage
+    ? 'World Complete!'
+    : worldProgress
+    ? `Stage ${worldProgress.currentStageIndex + 1} Clear!`
+    : 'Course Clear!';
 
-        {/* Victory Icon */}
-        <div className="w-20 h-20 mx-auto rounded-3xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4 shadow-xl shadow-amber-500/10">
+  return (
+    <FullScreenGlassShell
+      title={titleText}
+      subtitle={worldProgress ? `${worldProgress.worldTitle} · ${map.title}` : map.title}
+      icon={<Trophy className="w-5 h-5 text-amber-500 dark:text-amber-300" />}
+      onBack={
+        isVerificationMode
+          ? onContinueToPublish
+          : worldProgress && onReturnToWorldTimeline
+          ? onReturnToWorldTimeline
+          : onBackToMenu
+      }
+      backLabel={
+        isVerificationMode
+          ? 'Back to Editor'
+          : worldProgress
+          ? 'World Timeline'
+          : 'Explore Maps'
+      }
+      maxWidthClass="max-w-xl"
+    >
+      <div className="backdrop-blur-2xl bg-white/60 dark:bg-white/[0.08] border border-white/85 dark:border-white/20 rounded-3xl p-6 sm:p-8 shadow-xl text-center space-y-6">
+        <div className="w-20 h-20 mx-auto rounded-3xl bg-amber-400/25 border border-amber-400/50 flex items-center justify-center text-amber-600 dark:text-amber-300 shadow-lg">
           <Trophy className="w-10 h-10" />
         </div>
 
-        <h2 className="text-2xl font-black tracking-tight text-white mb-1">
-          {isVerificationMode ? 'Map Verified!' : 'Course Clear!'}
-        </h2>
+        <div>
+          <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white mb-1">
+            {titleText}
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
+            {isVerificationMode
+              ? 'You cleared your own course from start to finish. It is now officially beatable and ready for publishing!'
+              : worldProgress && !worldProgress.hasNextStage
+              ? `You conquered every stage in "${worldProgress.worldTitle}"!`
+              : worldProgress
+              ? `Cleared Stage ${worldProgress.currentStageIndex + 1} of ${worldProgress.totalStages} in "${worldProgress.worldTitle}".`
+              : `You conquered "${map.title}" by ${map.authorName}`}
+          </p>
+        </div>
 
-        <p className="text-xs text-neutral-400 mb-6 font-medium">
-          {isVerificationMode
-            ? 'You cleared your own course from start to finish. It is now officially beatable and ready for publishing!'
-            : `You conquered "${map.title}" by ${map.authorName}`}
-        </p>
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-2 gap-3 mb-6">
-          <div className="bg-neutral-950/80 border border-neutral-800 rounded-xl p-3 flex flex-col items-center">
-            <span className="text-[10px] uppercase font-bold text-neutral-500 tracking-wider">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="bg-white/75 dark:bg-white/10 border border-white/90 dark:border-white/15 rounded-2xl p-4 flex flex-col items-center shadow-sm">
+            <span className="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">
               Completion Time
             </span>
-            <span className="text-xl font-mono font-black text-emerald-400">
+            <span className="text-2xl font-mono font-black text-emerald-600 dark:text-emerald-300 tabular-nums mt-0.5">
               {formattedTime(clearTimeMs)}
             </span>
           </div>
 
-          <div className="bg-neutral-950/80 border border-neutral-800 rounded-xl p-3 flex flex-col items-center">
-            <span className="text-[10px] uppercase font-bold text-neutral-500 tracking-wider">
+          <div className="bg-white/75 dark:bg-white/10 border border-white/90 dark:border-white/15 rounded-2xl p-4 flex flex-col items-center shadow-sm">
+            <span className="text-[11px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider">
               Deaths
             </span>
-            <span className="text-xl font-mono font-black text-rose-400">{deaths}</span>
+            <span className="text-2xl font-mono font-black text-rose-600 dark:text-rose-300 tabular-nums mt-0.5">
+              {deaths}
+            </span>
           </div>
         </div>
 
-        {/* If verification mode: Direct button to publish */}
         {isVerificationMode ? (
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-3">
             <button
               onClick={() => {
                 sounds.playVictory();
                 onContinueToPublish?.();
               }}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg transition cursor-pointer"
             >
               <Cloud className="w-4 h-4 fill-current" />
               <span>Back to Editor to Publish to Cloud</span>
@@ -106,23 +146,60 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
 
             <button
               onClick={onReplay}
-              className="w-full py-2.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition"
+              className="w-full py-3 rounded-2xl bg-white/75 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-white/90 dark:border-white/20 text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Practice Again</span>
             </button>
           </div>
+        ) : worldProgress ? (
+          <div className="flex flex-col gap-3">
+            {worldProgress.hasNextStage && onNextWorldStage ? (
+              <button
+                onClick={() => {
+                  sounds.playClick();
+                  onNextWorldStage();
+                }}
+                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg transition cursor-pointer"
+              >
+                <ArrowRight className="w-4 h-4" />
+                <span>Next Stage (Stage {worldProgress.currentStageIndex + 2})</span>
+              </button>
+            ) : null}
+
+            <div className="flex items-center gap-2.5">
+              <button
+                onClick={onReplay}
+                className="flex-1 py-2.5 rounded-2xl bg-white/75 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-white/90 dark:border-white/20 text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Replay Stage</span>
+              </button>
+
+              {onReturnToWorldTimeline && (
+                <button
+                  onClick={() => {
+                    sounds.playClick();
+                    onReturnToWorldTimeline();
+                  }}
+                  className="flex-1 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow cursor-pointer"
+                >
+                  <span>Back to World Timeline</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {/* Social Actions (Like & Share) */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <button
                 onClick={handleLike}
                 disabled={liked}
-                className={`flex-1 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                className={`flex-1 py-2.5 rounded-2xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   liked
-                    ? 'bg-rose-950/60 text-rose-400 border-rose-800/80'
-                    : 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white border-neutral-700'
+                    ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-400/50'
+                    : 'bg-white/75 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white border-white/90 dark:border-white/20'
                 }`}
               >
                 <Heart className={`w-4 h-4 ${liked ? 'fill-current' : ''}`} />
@@ -131,31 +208,30 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
 
               <button
                 onClick={handleShare}
-                className="px-4 py-2.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white border border-neutral-700 text-xs font-bold flex items-center gap-1.5 transition"
+                className="px-4 py-2.5 rounded-2xl bg-white/75 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white border border-white/90 dark:border-white/20 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
               >
-                {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
+                {copied ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-300" /> : <Share2 className="w-4 h-4" />}
                 <span>{copied ? 'Copied' : 'Share'}</span>
               </button>
             </div>
 
-            {/* Play Another, Play Again & Menu buttons */}
             {onPlayAnother && (
               <button
                 onClick={() => {
                   sounds.playClick();
                   onPlayAnother();
                 }}
-                className="w-full py-3 rounded-2xl backdrop-blur-xl bg-emerald-500/90 hover:bg-emerald-400 text-black font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-emerald-500/20 transition transform active:scale-95 cursor-pointer"
+                className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg transition cursor-pointer"
               >
                 <ArrowRight className="w-4 h-4" />
                 <span>Play Another Random Map</span>
               </button>
             )}
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <button
                 onClick={onReplay}
-                className="flex-1 py-2.5 rounded-xl backdrop-blur-xl bg-black/40 hover:bg-black/60 border border-white/15 text-neutral-300 hover:text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition"
+                className="flex-1 py-2.5 rounded-2xl bg-white/75 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-white/90 dark:border-white/20 text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Play Again</span>
@@ -163,7 +239,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
 
               <button
                 onClick={onBackToMenu}
-                className="flex-1 py-2.5 rounded-xl backdrop-blur-xl bg-indigo-600/80 hover:bg-indigo-600 border border-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow"
+                className="flex-1 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow cursor-pointer"
               >
                 <span>Explore Maps</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -172,6 +248,6 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </FullScreenGlassShell>
   );
 };

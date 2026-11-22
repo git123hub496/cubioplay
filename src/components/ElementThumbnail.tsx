@@ -196,17 +196,219 @@ export const ElementThumbnail: React.FC<ElementThumbnailProps> = ({
         </svg>
       )}
 
+      {type === 'snowman' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          {/* Snowman */}
+          <circle cx="12" cy="16" r="6" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.8" />
+          <circle cx="12" cy="8.5" r="4.2" fill="#ffffff" stroke="#cbd5e1" strokeWidth="0.8" />
+          <circle cx="10.5" cy="7.5" r="0.7" fill="#0f172a" />
+          <circle cx="13.5" cy="7.5" r="0.7" fill="#0f172a" />
+          <polygon points="12,8.5 15,9 12,9.5" fill="#ea580c" />
+          <rect x="9.5" y="4" width="5" height="2.5" fill="#1e293b" />
+          <rect x="8" y="6" width="8" height="1" fill="#1e293b" />
+          <rect x="9" y="11" width="6" height="1.5" fill="#dc2626" />
+        </svg>
+      )}
+
+      {type === 'present' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          {/* Christmas Gift Box */}
+          <rect x="3" y="7" width="18" height="14" rx="1.5" fill="#dc2626" stroke="#991b1b" strokeWidth="0.8" />
+          <rect x="10" y="7" width="4" height="14" fill="#facc15" />
+          <rect x="3" y="12.5" width="18" height="3" fill="#facc15" />
+          <circle cx="9" cy="5.5" r="2" fill="#facc15" />
+          <circle cx="15" cy="5.5" r="2" fill="#facc15" />
+          <circle cx="12" cy="6" r="1.5" fill="#eab308" />
+        </svg>
+      )}
+
+      {type === 'christmastree' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          {/* Christmas Tree */}
+          <rect x="10.5" y="19" width="3" height="4" fill="#78350f" />
+          <polygon points="4,19 20,19 12,12" fill="#166534" />
+          <polygon points="6,14 18,14 12,7" fill="#15803d" />
+          <polygon points="8,9 16,9 12,3" fill="#16a34a" />
+          <circle cx="12" cy="2.5" r="1.5" fill="#facc15" />
+          <circle cx="9" cy="15" r="1" fill="#ef4444" />
+          <circle cx="15" cy="16" r="1" fill="#3b82f6" />
+          <circle cx="11" cy="10" r="1" fill="#facc15" />
+        </svg>
+      )}
+
+      {type === 'candycane' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          {/* Candy cane */}
+          <path
+            d="M8,21 L8,9 C8,4.5 16,4.5 16,9"
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M8,21 L8,9 C8,4.5 16,4.5 16,9"
+            fill="none"
+            stroke="#dc2626"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            strokeDasharray="3 3"
+          />
+        </svg>
+      )}
+
+      {type === 'turkey' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          <ellipse cx="6" cy="11" rx="3" ry="6" transform="rotate(-28 6 11)" fill="#dc2626" />
+          <ellipse cx="9" cy="8" rx="3" ry="6.5" transform="rotate(-12 9 8)" fill="#ea580c" />
+          <ellipse cx="12" cy="7.5" rx="3" ry="7" fill="#f59e0b" />
+          <ellipse cx="15" cy="8" rx="3" ry="6.5" transform="rotate(12 15 8)" fill="#d97706" />
+          <ellipse cx="18" cy="11" rx="3" ry="6" transform="rotate(28 18 11)" fill="#b91c1c" />
+          <ellipse cx="12" cy="15" rx="5.5" ry="4.8" fill="#78350f" />
+          <circle cx="15.5" cy="10.5" r="3" fill="#92400e" />
+          <circle cx="16.5" cy="10" r="0.7" fill="#ffffff" />
+          <polygon points="18,10.5 21,11.5 18,12.5" fill="#facc15" />
+          <path d="M17.5,12 Q16.5,14.5 17.8,15.2" stroke="#ef4444" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+        </svg>
+      )}
+
+      {type === 'cornucopia' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          <path d="M18,19 Q19,11 13,10 Q6,9 4,17 Q10,20 18,19 Z" fill="#92400e" stroke="#451a03" strokeWidth="0.9" />
+          <ellipse cx="6.5" cy="15.5" rx="3.2" ry="4.5" transform="rotate(-14 6.5 15.5)" fill="#78350f" stroke="#d97706" strokeWidth="0.8" />
+          <circle cx="5.5" cy="14" r="2.2" fill="#ea580c" />
+          <circle cx="7.5" cy="16.5" r="2" fill="#facc15" />
+          <circle cx="4.5" cy="17" r="1.7" fill="#dc2626" />
+          <ellipse cx="8" cy="13.5" rx="1.6" ry="1.2" fill="#16a34a" />
+        </svg>
+      )}
+
+      {type === 'pumpkinpie' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          <polygon points="3,14 21,9 19,17 5,19" fill="#d97706" />
+          <polygon points="3,14 21,9 19,14 5,16" fill="#ea580c" />
+          <path d="M3,14 L5,19 L19,17 L21,9" fill="none" stroke="#92400e" strokeWidth="1.4" strokeLinejoin="round" />
+          <ellipse cx="12" cy="11.5" rx="2.6" ry="1.8" fill="#fef3c7" />
+          <circle cx="12" cy="10" r="1.4" fill="#ffffff" />
+        </svg>
+      )}
+
+      {type === 'haybale' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          <rect x="2" y="4" width="20" height="16" rx="2" fill="#eab308" stroke="#a16207" strokeWidth="1" />
+          <line x1="2" y1="8" x2="22" y2="8" stroke="#ca8a04" strokeWidth="1" />
+          <line x1="2" y1="16" x2="22" y2="16" stroke="#ca8a04" strokeWidth="1" />
+          <rect x="7" y="4" width="1.6" height="16" fill="#78350f" />
+          <rect x="15.4" y="4" width="1.6" height="16" fill="#78350f" />
+          <line x1="4" y1="12" x2="20" y2="12" stroke="#fef08a" strokeWidth="1" strokeDasharray="3 2" />
+        </svg>
+      )}
+
+      {type === 'chaser' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          {/* Spikes */}
+          <polygon points="3,6 6,1 9,6" fill="#ef4444" />
+          <polygon points="9,6 12,0 15,6" fill="#ef4444" />
+          <polygon points="15,6 18,1 21,6" fill="#ef4444" />
+          {/* Body */}
+          <rect x="2" y="6" width="20" height="15" rx="3" fill="#991b1b" stroke="#ef4444" strokeWidth="1" />
+          {/* Angry glowing eyes */}
+          <polygon points="5,11 10,13 5,14" fill="#ffffff" />
+          <polygon points="19,11 14,13 19,14" fill="#ffffff" />
+          <circle cx="8" cy="13" r="1.2" fill="#ef4444" />
+          <circle cx="16" cy="13" r="1.2" fill="#ef4444" />
+          {/* Feet */}
+          <rect x="5" y="21" width="4" height="2" rx="1" fill="#0f172a" />
+          <rect x="15" y="21" width="4" height="2" rx="1" fill="#0f172a" />
+        </svg>
+      )}
+
+      {type === 'hopper' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          {/* Spring feet */}
+          <path d="M6,22 L8,18 L6,16 M18,22 L16,18 L18,16" stroke="#94a3b8" strokeWidth="2" fill="none" />
+          {/* Dome slime body */}
+          <rect x="3" y="5" width="18" height="12" rx="5" fill="#10b981" stroke="#6ee7b7" strokeWidth="1" />
+          <circle cx="9" cy="4" r="1.5" fill="#a7f3d0" />
+          <circle cx="15" cy="4" r="1.5" fill="#a7f3d0" />
+          <circle cx="9" cy="10" r="2.2" fill="#ffffff" />
+          <circle cx="15" cy="10" r="2.2" fill="#ffffff" />
+          <circle cx="9.5" cy="10" r="1" fill="#064e3b" />
+          <circle cx="15.5" cy="10" r="1" fill="#064e3b" />
+        </svg>
+      )}
+
+      {type === 'flyer' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          {/* Wings */}
+          <polygon points="6,12 1,6 3,15" fill="#c084fc" />
+          <polygon points="18,12 23,6 21,15" fill="#c084fc" />
+          {/* Core */}
+          <ellipse cx="12" cy="12" rx="6.5" ry="5.5" fill="#7e22ce" stroke="#d8b4fe" strokeWidth="1" />
+          <circle cx="10" cy="11.5" r="1.5" fill="#fef08a" />
+          <circle cx="14" cy="11.5" r="1.5" fill="#fef08a" />
+        </svg>
+      )}
+
+      {type === 'turret' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          {/* Base */}
+          <rect x="4" y="18" width="16" height="4" rx="1" fill="#475569" />
+          {/* Housing */}
+          <rect x="6" y="7" width="12" height="11" rx="3" fill="#ea580c" stroke="#fdba74" strokeWidth="1" />
+          {/* Barrel */}
+          <rect x="13" y="10" width="9" height="4" rx="1" fill="#1e293b" stroke="#94a3b8" strokeWidth="0.8" />
+          <circle cx="21" cy="12" r="1.5" fill="#fef08a" />
+          <circle cx="12" cy="12" r="2.2" fill="#38bdf8" />
+        </svg>
+      )}
+
+      {type === 'spikeball' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          {/* Spikes */}
+          <polygon points="12,1 14,5 10,5" fill="#e2e8f0" />
+          <polygon points="12,23 14,19 10,19" fill="#e2e8f0" />
+          <polygon points="1,12 5,10 5,14" fill="#e2e8f0" />
+          <polygon points="23,12 19,10 19,14" fill="#e2e8f0" />
+          <polygon points="4,4 8,6 6,8" fill="#e2e8f0" />
+          <polygon points="20,4 16,6 18,8" fill="#e2e8f0" />
+          <polygon points="4,20 8,18 6,16" fill="#e2e8f0" />
+          <polygon points="20,20 16,18 18,16" fill="#e2e8f0" />
+          {/* Core */}
+          <circle cx="12" cy="12" r="6.5" fill="#e11d48" stroke="#fda4af" strokeWidth="1" />
+          <circle cx="12" cy="12" r="2.2" fill="#0f172a" />
+        </svg>
+      )}
+
+      {type === 'coinvault' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          <rect x="3" y="2" width="18" height="20" rx="3" fill="#334155" stroke="#facc15" strokeWidth="1.5" />
+          <rect x="6" y="5" width="12" height="14" rx="1.5" fill="#0f172a" />
+          <circle cx="12" cy="12" r="4" fill="none" stroke="#eab308" strokeWidth="1.5" />
+          <rect x="9.5" y="10.5" width="5" height="4" rx="1" fill="#facc15" />
+          <path d="M10.5,10.5 A1.5,1.5 0 0,1 13.5,10.5" fill="none" stroke="#fef08a" strokeWidth="1.2" />
+        </svg>
+      )}
+
       {type === 'arrow' && (
         <svg viewBox="0 0 24 24" className="w-full h-full">
-          {/* Arrow prop icon */}
-          <path
-            d="M5 12h11M12 7l5 5-5 5"
-            fill="none"
-            stroke="#38bdf8"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+          <polygon points="3,9 13,9 13,5 21,12 13,19 13,15 3,15" fill="#38bdf8" />
+        </svg>
+      )}
+
+      {type === 'portal' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          <ellipse cx="12" cy="12" rx="7.5" ry="10" fill="#083344" stroke="#22d3ee" strokeWidth="2" />
+          <ellipse cx="12" cy="12" rx="4.8" ry="7" fill="#0e7490" stroke="#a5f3fc" strokeWidth="1.2" />
+          <ellipse cx="12" cy="12" rx="2.2" ry="3.6" fill="#ecfeff" />
+        </svg>
+      )}
+
+      {type === 'gravityflip' && (
+        <svg viewBox="0 0 24 24" className="w-full h-full">
+          <rect x="2.5" y="2.5" width="19" height="19" rx="4" fill="#31105f" stroke="#a78bfa" strokeWidth="1.5" />
+          <polygon points="12,5 16.5,10 13.8,10 13.8,12 10.2,12 10.2,10 7.5,10" fill="#38bdf8" />
+          <polygon points="12,19 16.5,14 13.8,14 13.8,12 10.2,12 10.2,14 7.5,14" fill="#e879f9" />
         </svg>
       )}
     </div>

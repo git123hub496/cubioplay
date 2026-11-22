@@ -1,40 +1,79 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   User,
   X,
   Eye,
   EyeOff,
   Check,
-  Trophy,
   Flag,
   Package,
   Layers,
-  Edit2,
-  Shield,
+  Pencil,
   Sparkles,
+  Key,
+  Lock,
+  RefreshCw,
+  Play,
+  Globe,
+  Blocks,
+  Trophy,
+  Loader2,
+  Power,
   Download,
-  Flame,
-  Crown,
-  Smile,
-  Sliders,
+  CheckCircle2,
 } from 'lucide-react';
-import { PlayerProfile, AvatarConfig, GameMap, PublishedAddon } from '../types';
-import { getMyProfile, saveMyProfile, fetchPublicProfile } from '../services/profileService';
-import { AvatarRenderer } from './AvatarRenderer';
+import {
+  EyeStyle,
+  HatStyle,
+  TrailStyle,
+  PlayerProfile,
+  AvatarConfig,
+  GameMap,
+  GameWorld,
+  PublishedAddon,
+  PublishedPlugin,
+} from '../types';
+import {
+  getMyProfile,
+  saveMyProfile,
+  fetchPublicProfile,
+  syncMyProfileFromCloud,
+} from '../services/profileService';
+import { AvatarRenderer, AvatarHatSvg, AvatarFaceSvg, AvatarTrailSvg } from './AvatarRenderer';
+import { AvatarCustomizer } from './AvatarCustomizer';
+import { getAvatarBodyPalette } from '../services/avatarStyle';
+import { FullScreenGlassShell } from './FullScreenGlassShell';
 import { sounds } from '../services/sound';
-import { fetchAllExploreMaps } from '../services/mapStorage';
+import { fetchAllExploreMaps, fetchUserMaps } from '../services/mapStorage';
+import { fetchAllExploreWorlds, getLocalWorlds } from '../services/worldStorage';
 import { fetchCommunityAddons, installAddon, isAddonInstalled } from '../services/addonService';
+import {
+  fetchCommunityPlugins,
+  getYourPlugins,
+  installPlugin,
+  isPluginEnabled,
+  isPluginInstalled,
+  togglePluginEnabled,
+  uninstallPlugin,
+} from '../services/pluginService';
+import {
+  checkUsernameExists,
+  changeUsernameAndSyncAllMaps,
+  loginWithAccount,
+} from '../services/authService';
 
 interface ProfileModalProps {
   onClose: () => void;
   targetProfileId?: string;
+  targetAuthorName?: string;
   currentAvatar: AvatarConfig;
   onUpdateAvatar?: (updated: AvatarConfig) => void;
   onPlayMap?: (map: GameMap) => void;
+  onPlayWorld?: (world: GameWorld) => void;
   onOpenAddonStudio?: () => void;
+  onOpenPlugins?: () => void;
 }
 
-// Visual graphic renderer for equipped items (hats, eye styles, trails, skins)
 const RealItemGraphic: React.FC<{
   category: 'hat' | 'eye' | 'trail' | 'color';
   styleName: string;
@@ -42,276 +81,262 @@ const RealItemGraphic: React.FC<{
   colorHex?: string;
 }> = ({ category, styleName, customImg, colorHex = '#ffffff' }) => {
   if (category === 'hat') {
-    if (customImg) {
+    if (styleName === 'none' && !customImg) {
       return (
-        <div className="w-10 h-10 flex items-center justify-center p-1">
-          <img src={customImg} alt={styleName} className="max-w-full max-h-full object-contain drop-shadow" />
+        <div className="w-10 h-10 rounded-xl border border-dashed border-slate-300 dark:border-white/25 flex items-center justify-center text-[10px] text-slate-500 dark:text-slate-300 font-bold">
+          None
         </div>
-      );
-    }
-    if (styleName === 'crown') {
-      return (
-        <svg viewBox="0 0 40 24" className="w-10 h-10 drop-shadow">
-          <polygon points="4,20 36,20 34,8 26,16 20,4 14,16 6,8" fill="#fbbf24" stroke="#d97706" strokeWidth="2" />
-          <circle cx="20" cy="5" r="2.5" fill="#ef4444" />
-          <circle cx="7" cy="9" r="2" fill="#3b82f6" />
-          <circle cx="33" cy="9" r="2" fill="#10b981" />
-        </svg>
-      );
-    }
-    if (styleName === 'tophat') {
-      return (
-        <svg viewBox="0 0 40 28" className="w-10 h-10 drop-shadow">
-          <rect x="10" y="2" width="20" height="17" rx="1.5" fill="#1e293b" stroke="#0f172a" strokeWidth="1.5" />
-          <rect x="10" y="14" width="20" height="4" fill="#ef4444" />
-          <rect x="4" y="19" width="32" height="4.5" rx="2" fill="#1e293b" stroke="#0f172a" strokeWidth="1" />
-        </svg>
-      );
-    }
-    if (styleName === 'cap') {
-      return (
-        <svg viewBox="0 0 40 24" className="w-10 h-10 drop-shadow">
-          <path d="M 8 18 Q 20 4 32 18 Z" fill="#2563eb" stroke="#1d4ed8" strokeWidth="1.5" />
-          <rect x="4" y="16" width="13" height="3.5" rx="1.5" fill="#1d4ed8" />
-          <circle cx="20" cy="9" r="2" fill="#ffffff" />
-        </svg>
-      );
-    }
-    if (styleName === 'horns') {
-      return (
-        <svg viewBox="0 0 40 24" className="w-10 h-10 drop-shadow">
-          <path d="M 10 20 Q 8 4 4 6 Q 7 14 13 20 Z" fill="#dc2626" />
-          <path d="M 30 20 Q 32 4 36 6 Q 33 14 27 20 Z" fill="#dc2626" />
-        </svg>
-      );
-    }
-    if (styleName === 'halo') {
-      return (
-        <svg viewBox="0 0 40 20" className="w-10 h-10">
-          <ellipse cx="20" cy="10" rx="15" ry="5" fill="none" stroke="#facc15" strokeWidth="3.5" className="animate-pulse" />
-        </svg>
-      );
-    }
-    if (styleName === 'headphones') {
-      return (
-        <svg viewBox="0 0 40 28" className="w-10 h-10 drop-shadow">
-          <path d="M 6 20 A 14 14 0 0 1 34 20" fill="none" stroke="#06b6d4" strokeWidth="3" />
-          <rect x="4" y="15" width="5.5" height="11" rx="2" fill="#0891b2" />
-          <rect x="30.5" y="15" width="5.5" height="11" rx="2" fill="#0891b2" />
-        </svg>
-      );
-    }
-    if (styleName === 'ninja') {
-      return (
-        <div className="w-10 h-5 flex flex-col justify-center relative">
-          <div className="w-full h-3 bg-red-600 rounded-sm shadow-sm border border-red-700" />
-          <div className="absolute right-0 -bottom-2 w-2 h-4 bg-red-600 -rotate-12 rounded-sm origin-top" />
-          <div className="absolute right-1 -bottom-3 w-1.5 h-4 bg-red-500 rotate-12 rounded-sm origin-top" />
-        </div>
-      );
-    }
-    if (styleName === 'pumpkin') {
-      return (
-        <svg viewBox="0 0 40 32" className="w-10 h-10 drop-shadow">
-          <ellipse cx="20" cy="18" rx="14" ry="11" fill="#ea580c" />
-          <polygon points="15,15 18,15 16.5,12" fill="#fef08a" />
-          <polygon points="22,15 25,15 23.5,12" fill="#fef08a" />
-          <path d="M 14 21 L 17 23 L 20 21 L 23 23 L 26 21 Z" fill="#fef08a" />
-        </svg>
-      );
-    }
-    if (styleName === 'witch') {
-      return (
-        <svg viewBox="0 0 40 28" className="w-10 h-10 drop-shadow">
-          <polygon points="20,2 11,20 29,20" fill="#7e22ce" stroke="#581c87" strokeWidth="1" />
-          <ellipse cx="20" cy="20" rx="16" ry="3.5" fill="#581c87" />
-          <rect x="13" y="17" width="14" height="2.5" fill="#facc15" />
-        </svg>
       );
     }
     return (
-      <div className="w-10 h-10 rounded-xl border border-dashed border-white/20 flex items-center justify-center text-[10px] text-neutral-400 font-bold">
-        None
+      <div className="w-10 h-10 flex items-center justify-center p-0.5">
+        <AvatarHatSvg hat={styleName as HatStyle} customHatImg={customImg} className="w-9 h-7 drop-shadow" />
       </div>
     );
   }
 
   if (category === 'eye') {
-    if (styleName === 'shades') {
-      return (
-        <svg viewBox="0 0 40 18" className="w-10 h-6 drop-shadow">
-          <path d="M 4 4 L 18 4 L 16 14 L 6 14 Z" fill="#0f172a" />
-          <path d="M 22 4 L 36 4 L 34 14 L 24 14 Z" fill="#0f172a" />
-          <rect x="17" y="4" width="6" height="2" fill="#0f172a" />
-          <line x1="7" y1="6" x2="14" y2="12" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
-          <line x1="25" y1="6" x2="32" y2="12" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      );
-    }
-    if (styleName === 'gamer') {
-      return (
-        <svg viewBox="0 0 40 16" className="w-10 h-6 drop-shadow">
-          <rect x="4" y="3" width="32" height="10" rx="3" fill="#0f172a" stroke="#06b6d4" strokeWidth="1.5" />
-          <rect x="8" y="6" width="24" height="4" rx="1.5" fill="#06b6d4" className="animate-pulse" />
-        </svg>
-      );
-    }
-    if (styleName === 'happy') {
-      return (
-        <svg viewBox="0 0 40 16" className="w-10 h-6">
-          <path d="M 8 12 Q 13 4 18 12" fill="none" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M 22 12 Q 27 4 32 12" fill="none" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" />
-        </svg>
-      );
-    }
-    if (styleName === 'cyclops') {
-      return (
-        <svg viewBox="0 0 40 20" className="w-10 h-6 drop-shadow">
-          <ellipse cx="20" cy="10" rx="9" ry="6" fill="#ffffff" stroke="#0f172a" strokeWidth="1.5" />
-          <circle cx="20" cy="10" r="3.5" fill="#ef4444" />
-          <circle cx="19" cy="9" r="1.5" fill="#ffffff" />
-        </svg>
-      );
-    }
-    if (styleName === 'angry') {
-      return (
-        <svg viewBox="0 0 40 16" className="w-10 h-6">
-          <line x1="8" y1="4" x2="18" y2="8" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" />
-          <line x1="32" y1="4" x2="22" y2="8" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" />
-          <circle cx="14" cy="11" r="2.5" fill="#0f172a" />
-          <circle cx="26" cy="11" r="2.5" fill="#0f172a" />
-        </svg>
-      );
-    }
-    if (styleName === 'wink') {
-      return (
-        <svg viewBox="0 0 40 16" className="w-10 h-6">
-          <circle cx="13" cy="8" r="3.5" fill="#0f172a" />
-          <circle cx="12" cy="7" r="1" fill="#ffffff" />
-          <path d="M 22 9 Q 27 4 32 9" fill="none" stroke="#0f172a" strokeWidth="2.5" strokeLinecap="round" />
-        </svg>
-      );
-    }
     return (
-      <svg viewBox="0 0 40 16" className="w-10 h-6">
-        <circle cx="13" cy="8" r="3.5" fill="#0f172a" />
-        <circle cx="12" cy="7" r="1" fill="#ffffff" />
-        <circle cx="27" cy="8" r="3.5" fill="#0f172a" />
-        <circle cx="26" cy="7" r="1" fill="#ffffff" />
-      </svg>
-    );
-  }
-
-  if (category === 'trail') {
-    if (styleName === 'rainbow') {
-      return (
-        <svg viewBox="0 0 40 20" className="w-10 h-6 drop-shadow">
-          <path d="M 4 18 Q 20 2 36 18" fill="none" stroke="#ef4444" strokeWidth="2.5" />
-          <path d="M 4 19 Q 20 5 36 19" fill="none" stroke="#facc15" strokeWidth="2.5" />
-          <path d="M 4 20 Q 20 8 36 20" fill="none" stroke="#3b82f6" strokeWidth="2.5" />
-        </svg>
-      );
-    }
-    if (styleName === 'fire') {
-      return (
-        <svg viewBox="0 0 40 24" className="w-10 h-7 drop-shadow">
-          <path d="M 12 22 Q 10 14 16 10 Q 15 16 20 6 Q 25 12 24 16 Q 28 14 28 22 Z" fill="#f97316" />
-          <path d="M 15 22 Q 17 16 20 12 Q 22 17 25 22 Z" fill="#facc15" />
-        </svg>
-      );
-    }
-    if (styleName === 'sparkle') {
-      return (
-        <svg viewBox="0 0 40 24" className="w-10 h-7 text-amber-300">
-          <path d="M 20 4 L 22 10 L 28 12 L 22 14 L 20 20 L 18 14 L 12 12 L 18 10 Z" fill="currentColor" />
-          <circle cx="8" cy="7" r="2" fill="currentColor" />
-          <circle cx="32" cy="17" r="1.5" fill="currentColor" />
-        </svg>
-      );
-    }
-    if (styleName === 'ghost') {
-      return (
-        <div className="flex items-center gap-1.5 opacity-80">
-          <div className="w-2.5 h-2.5 rounded-sm bg-cyan-400 opacity-30" />
-          <div className="w-3 h-3 rounded-sm bg-cyan-400 opacity-60" />
-          <div className="w-3.5 h-3.5 rounded-sm bg-cyan-400" />
-        </div>
-      );
-    }
-    return (
-      <div className="w-10 h-6 rounded-lg border border-dashed border-white/20 flex items-center justify-center text-[10px] text-neutral-400 font-bold">
-        None
+      <div className="w-10 h-7 flex items-center justify-center">
+        <AvatarFaceSvg eyeStyle={styleName as EyeStyle} className="w-10 h-7" />
       </div>
     );
   }
 
-  // Character body color / skin
+  if (category === 'trail') {
+    return (
+      <div className="w-10 h-7 flex items-center justify-center">
+        <AvatarTrailSvg trail={styleName as TrailStyle} className="w-10 h-6" />
+      </div>
+    );
+  }
+
+  const palette = getAvatarBodyPalette(colorHex);
   return (
     <div
-      className="w-8 h-8 rounded-xl shadow-lg border border-white/30 relative overflow-hidden"
-      style={{ backgroundColor: colorHex }}
+      className="w-8 h-8 rounded-lg shadow-md relative overflow-hidden"
+      style={{ backgroundColor: palette.bevelColor }}
     >
-      <div className="absolute inset-0 bg-gradient-to-tr from-black/20 via-transparent to-white/30 pointer-events-none" />
+      <div
+        className="w-full h-[86%] rounded-lg relative"
+        style={{
+          background: `linear-gradient(180deg, ${palette.faceHighlight}, ${palette.faceColor})`,
+          border: `1px solid ${palette.outlineColor}`,
+        }}
+      />
     </div>
   );
 };
 
+function matchesCreator(
+  itemAuthorId: string | undefined,
+  itemAuthorName: string | undefined,
+  targetId: string,
+  targetName: string
+): boolean {
+  const cleanTargetId = (targetId || '').trim();
+  const cleanTargetName = (targetName || '').trim().toLowerCase();
+  const cleanItemId = (itemAuthorId || '').trim();
+  const cleanItemName = (itemAuthorName || '').trim().toLowerCase();
+
+  const isGenericId =
+    !cleanTargetId ||
+    cleanTargetId === 'unknown' ||
+    cleanTargetId === 'imported' ||
+    cleanTargetId === 'system' ||
+    cleanTargetId === 'builtin' ||
+    cleanTargetId === 'player';
+
+  if (!isGenericId && cleanItemId && cleanItemId === cleanTargetId) {
+    return true;
+  }
+  if (
+    cleanTargetName &&
+    cleanTargetName !== 'anonymous' &&
+    cleanTargetName !== 'creator' &&
+    cleanTargetName !== 'community creator' &&
+    cleanItemName === cleanTargetName
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   onClose,
   targetProfileId,
+  targetAuthorName,
   currentAvatar,
   onUpdateAvatar,
   onPlayMap,
+  onPlayWorld,
   onOpenAddonStudio,
+  onOpenPlugins,
 }) => {
-  const [profile, setProfile] = useState<PlayerProfile>(getMyProfile());
+  const [profile, setProfile] = useState<PlayerProfile>(() => getMyProfile());
   const [isSelf, setIsSelf] = useState(true);
   const [nameInput, setNameInput] = useState('');
   const [isEditingName, setIsEditingName] = useState(false);
+  const [isEditingAvatar, setIsEditingAvatar] = useState(false);
+  const [loadingCreations, setLoadingCreations] = useState(true);
   const [userMaps, setUserMaps] = useState<GameMap[]>([]);
+  const [userWorlds, setUserWorlds] = useState<GameWorld[]>([]);
   const [userAddons, setUserAddons] = useState<PublishedAddon[]>([]);
+  const [userPlugins, setUserPlugins] = useState<PublishedPlugin[]>([]);
+  const [pluginVersion, setPluginVersion] = useState(0);
+  const [addonVersion, setAddonVersion] = useState(0);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
+
+  const [changeFlowState, setChangeFlowState] = useState<'idle' | 'checking' | 'exists' | 'not_exists'>('idle');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [changeError, setChangeError] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  const loadAllCreatorContent = useCallback(
+    async (targetUser: string, targetId: string, viewingSelf: boolean) => {
+      setLoadingCreations(true);
+
+      const loadMaps = async () => {
+        try {
+          const maps = await fetchUserMaps(targetUser, targetId);
+          setUserMaps(maps);
+        } catch {
+          try {
+            const explore = await fetchAllExploreMaps();
+            setUserMaps(
+              explore.filter((m) => matchesCreator(m.authorId, m.authorName, targetId, targetUser))
+            );
+          } catch {}
+        }
+      };
+
+      const loadWorlds = async () => {
+        try {
+          const cloudWorlds = await fetchAllExploreWorlds();
+          const pool = new Map<string, GameWorld>();
+          cloudWorlds.forEach((w) => pool.set(w.id, w));
+          if (viewingSelf) {
+            getLocalWorlds().forEach((w) => {
+              if (!pool.has(w.id)) pool.set(w.id, w);
+            });
+          }
+          const authored = Array.from(pool.values()).filter((w) =>
+            matchesCreator(w.authorId, w.authorName, targetId, targetUser)
+          );
+          setUserWorlds(authored);
+        } catch {}
+      };
+
+      const loadAddons = async () => {
+        try {
+          const addons = await fetchCommunityAddons();
+          const authoredAddons = addons.filter((a) =>
+            matchesCreator(a.authorId, a.authorName, targetId, targetUser)
+          );
+          setUserAddons(authoredAddons);
+        } catch {}
+      };
+
+      const loadPlugins = async () => {
+        try {
+          const community = await fetchCommunityPlugins();
+          const pool = new Map<string, PublishedPlugin>();
+          community.forEach((p) => pool.set(p.id, p));
+          if (viewingSelf) {
+            getYourPlugins().forEach((p) => {
+              if (!pool.has(p.id)) pool.set(p.id, p);
+            });
+          }
+          const authoredPlugins = Array.from(pool.values()).filter((p) =>
+            matchesCreator(p.authorId, p.authorName, targetId, targetUser)
+          );
+          setUserPlugins(authoredPlugins);
+        } catch {
+          if (viewingSelf) {
+            setUserPlugins(getYourPlugins());
+          }
+        }
+      };
+
+      await Promise.all([loadMaps(), loadWorlds(), loadAddons(), loadPlugins()]);
+      setLoadingCreations(false);
+    },
+    []
+  );
 
   useEffect(() => {
     const myProfile = getMyProfile();
-    const effectiveId = targetProfileId || myProfile.id;
+    const cleanTargetId = (targetProfileId || '').trim();
+    const cleanTargetName = (targetAuthorName || '').trim();
+    const isGenericTargetId =
+      !cleanTargetId ||
+      cleanTargetId === 'unknown' ||
+      cleanTargetId === 'imported' ||
+      cleanTargetId === 'system' ||
+      cleanTargetId === 'builtin' ||
+      cleanTargetId === 'player';
 
-    if (!targetProfileId || targetProfileId === myProfile.id) {
+    const viewingSelf =
+      (!cleanTargetId && !cleanTargetName) ||
+      cleanTargetId === myProfile.id ||
+      (isGenericTargetId &&
+        Boolean(cleanTargetName) &&
+        cleanTargetName.toLowerCase() === myProfile.name.trim().toLowerCase());
+
+    if (viewingSelf) {
       setIsSelf(true);
-      setProfile(myProfile);
-      setNameInput(myProfile.name);
+      const syncedAvatar = { ...currentAvatar, name: currentAvatar.name || myProfile.name };
+      const initialSelf: PlayerProfile = {
+        ...myProfile,
+        name: (syncedAvatar.name || myProfile.name || 'Player').trim() || 'Player',
+        avatar: syncedAvatar,
+      };
+      setProfile(initialSelf);
+      setNameInput(initialSelf.name);
+      loadAllCreatorContent(initialSelf.name, initialSelf.id, true);
+
+      syncMyProfileFromCloud().then((cloudProf) => {
+        setProfile((prev) => ({
+          ...cloudProf,
+          avatar: prev.avatar || cloudProf.avatar,
+        }));
+      });
     } else {
       setIsSelf(false);
-      fetchPublicProfile(targetProfileId).then((res) => {
+      const fallbackName = cleanTargetName || 'Creator';
+      const fallbackId = cleanTargetId || fallbackName;
+      setProfile({
+        id: fallbackId,
+        name: fallbackName,
+        avatar: {
+          name: fallbackName,
+          color: '#ffffff',
+          eyeStyle: 'normal',
+          hat: 'none',
+          trail: 'none',
+        },
+        isPublic: true,
+        mapsCleared: 0,
+        mapsCreated: 0,
+        partiesPlayed: 0,
+        partiesWon: 0,
+        addonsCreated: 0,
+        updatedAt: '',
+      });
+      setNameInput(fallbackName);
+
+      fetchPublicProfile(cleanTargetId, cleanTargetName).then((res) => {
         if (res) {
           setProfile(res);
           setNameInput(res.name);
+          loadAllCreatorContent(res.name, res.id, false);
+        } else {
+          loadAllCreatorContent(fallbackName, fallbackId, false);
         }
       });
     }
+  }, [targetProfileId, targetAuthorName, loadAllCreatorContent]);
 
-    // Load maps authored by this user
-    fetchAllExploreMaps().then((maps) => {
-      const authored = maps.filter(
-        (m) =>
-          m.authorId === effectiveId ||
-          m.authorName === (targetProfileId ? profile.name : myProfile.name)
-      );
-      setUserMaps(authored);
-    });
-
-    // Load add-ons authored by this user
-    fetchCommunityAddons().then((addons) => {
-      const authored = addons.filter(
-        (a) =>
-          a.authorId === effectiveId ||
-          a.authorName === (targetProfileId ? profile.name : myProfile.name)
-      );
-      setUserAddons(authored);
-    });
-  }, [targetProfileId]);
-
-  // Toggle Public vs Private
   const handleTogglePublic = async () => {
     if (!isSelf) return;
     sounds.playClick();
@@ -321,350 +346,844 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     setTimeout(() => setSaveStatus(null), 2000);
   };
 
-  // Save Name Change
-  const handleSaveName = async () => {
-    if (!isSelf || !nameInput.trim()) return;
+  const handleAvatarChangeFromProfile = (updatedAvatar: AvatarConfig) => {
+    onUpdateAvatar?.(updatedAvatar);
+    setProfile((prev) => ({
+      ...prev,
+      name: updatedAvatar.name?.trim() || prev.name,
+      avatar: updatedAvatar,
+    }));
+    if (updatedAvatar.name?.trim()) {
+      setNameInput(updatedAvatar.name.trim());
+    }
+  };
+
+  const handleCloseAvatarEditor = async () => {
+    setIsEditingAvatar(false);
+    const activeAvatar = isSelf ? currentAvatar : profile.avatar;
+    const saved = await saveMyProfile(
+      { name: activeAvatar.name?.trim() || profile.name },
+      activeAvatar
+    );
+    setProfile(saved);
+    setNameInput(saved.name);
+    setSaveStatus('Avatar look saved to the cloud under your account.');
+    setTimeout(() => setSaveStatus(null), 2500);
+  };
+
+  const handleChangeButtonClick = async () => {
+    const trimmed = nameInput.trim();
+    setChangeError(null);
+
+    if (!trimmed) {
+      setChangeError('Please enter a username.');
+      return;
+    }
+
+    if (trimmed.toLowerCase() === profile.name.trim().toLowerCase()) {
+      setIsEditingName(false);
+      setChangeFlowState('idle');
+      return;
+    }
+
     sounds.playClick();
-    const newAvatar = { ...currentAvatar, name: nameInput.trim() };
-    const updated = await saveMyProfile({ name: nameInput.trim() }, newAvatar);
-    setProfile(updated);
+    setChangeFlowState('checking');
+    setIsProcessing(true);
+
+    try {
+      const exists = await checkUsernameExists(trimmed);
+      setIsProcessing(false);
+      if (exists) {
+        setPasswordInput('');
+        setChangeFlowState('exists');
+      } else {
+        setChangeFlowState('not_exists');
+      }
+    } catch {
+      setIsProcessing(false);
+      setChangeError('Could not verify username. Please try again.');
+    }
+  };
+
+  const handleLoginExistingAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setChangeError(null);
+
+    if (!passwordInput) {
+      setChangeError('Please enter the password.');
+      return;
+    }
+
+    setIsProcessing(true);
+    sounds.playClick();
+
+    const targetUser = nameInput.trim();
+    const res = await loginWithAccount(targetUser, passwordInput);
+    setIsProcessing(false);
+
+    if (!res.success) {
+      setChangeError(res.error || 'Incorrect password.');
+    } else {
+      sounds.playVictory();
+      const updatedProf = res.profile || getMyProfile();
+      setProfile(updatedProf);
+      setNameInput(updatedProf.name);
+      setIsEditingName(false);
+      setChangeFlowState('idle');
+      setPasswordInput('');
+      onUpdateAvatar?.(updatedProf.avatar);
+
+      await loadAllCreatorContent(updatedProf.name, updatedProf.id, true);
+
+      setSaveStatus(`Logged in as ${updatedProf.name}. All maps and avatar synced.`);
+      setTimeout(() => setSaveStatus(null), 3000);
+    }
+  };
+
+  const handleConfirmChangeAndSync = async () => {
+    setChangeError(null);
+    setIsProcessing(true);
+    sounds.playClick();
+
+    const oldName = profile.name;
+    const targetUser = nameInput.trim();
+
+    const res = await changeUsernameAndSyncAllMaps(oldName, targetUser);
+    setIsProcessing(false);
+
+    if (!res.success) {
+      setChangeError(res.error || 'Failed to change username.');
+    } else {
+      sounds.playVictory();
+      const updatedProf = getMyProfile();
+      setProfile(updatedProf);
+      setNameInput(updatedProf.name);
+      setIsEditingName(false);
+      setChangeFlowState('idle');
+      onUpdateAvatar?.(updatedProf.avatar);
+
+      await loadAllCreatorContent(updatedProf.name, updatedProf.id, true);
+
+      setSaveStatus(`All your maps and avatar were synced to ${targetUser}.`);
+      setTimeout(() => setSaveStatus(null), 3000);
+    }
+  };
+
+  const cancelChangeFlow = () => {
+    sounds.playClick();
+    setNameInput(profile.name);
     setIsEditingName(false);
-    onUpdateAvatar?.(newAvatar);
-    setSaveStatus('Name updated');
-    setTimeout(() => setSaveStatus(null), 2000);
+    setChangeFlowState('idle');
+    setChangeError(null);
+    setPasswordInput('');
   };
 
   const currentAvatarConfig = isSelf ? currentAvatar : profile.avatar;
+  const totalMapsCount = Math.max(profile.mapsCreated || 0, userMaps.length);
+  const totalAddonsCount = Math.max(profile.addonsCreated || 0, userAddons.length);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 select-none animate-fadeIn">
-      <div className="relative w-full max-w-lg rounded-3xl backdrop-blur-2xl bg-neutral-900/90 border border-white/20 shadow-2xl overflow-hidden flex flex-col text-white max-h-[92vh]">
-        {/* Header Bar */}
-        <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between backdrop-blur-xl bg-black/40 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-500/20 border border-indigo-500/30 text-indigo-400">
-              <User className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-black tracking-wide text-white">
-                {isSelf ? 'My Player Profile' : `${profile.name}'s Profile`}
-              </h2>
-              <div className="text-[10px] text-neutral-400">
-                {profile.isPublic ? 'Public Profile (Shown automatically)' : 'Hidden / Private Profile'}
-              </div>
-            </div>
-          </div>
-
-          <button
-            onClick={() => {
-              sounds.playClick();
-              onClose();
-            }}
-            className="p-2 rounded-xl backdrop-blur-xl bg-black/40 hover:bg-black/60 border border-white/10 text-neutral-400 hover:text-white transition cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+    <>
+      <FullScreenGlassShell
+        title={isSelf ? 'My Player Profile' : `${profile.name}'s Profile`}
+        subtitle={
+          profile.isPublic
+            ? 'Public Profile (Avatar, Maps, Worlds, Add-ons, Plugins & Wins)'
+            : 'Hidden / Private Profile'
+        }
+        badge={isSelf ? 'Your Account' : 'Creator'}
+        icon={<User className="w-5 h-5 text-indigo-600 dark:text-indigo-300" />}
+        onBack={onClose}
+        backLabel="Back"
+        maxWidthClass="max-w-5xl"
+        headerRight={
+          isSelf ? (
+            <button
+              type="button"
+              onClick={() => {
+                sounds.playClick();
+                setIsEditingAvatar(true);
+              }}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl backdrop-blur-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-black border border-indigo-400/50 shadow-md transition cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              <span>Edit Look</span>
+            </button>
+          ) : undefined
+        }
+      >
+        <div className="space-y-5">
           {saveStatus && (
-            <div className="p-3 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs flex items-center gap-2 animate-fadeIn">
-              <Check className="w-4 h-4 text-emerald-400" />
+            <div className="p-3.5 rounded-2xl backdrop-blur-xl bg-emerald-500/15 border border-emerald-400/50 text-emerald-900 dark:text-emerald-200 text-xs font-bold flex items-center gap-2 shadow-sm">
+              <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
               <span>{saveStatus}</span>
             </div>
           )}
 
-          {/* Privacy Gate: If target user made their profile private */}
           {!profile.isPublic && !isSelf ? (
-            <div className="p-8 rounded-2xl backdrop-blur-xl bg-black/40 border border-white/10 text-center space-y-2">
-              <EyeOff className="w-8 h-8 text-neutral-400 mx-auto" />
-              <div className="text-sm font-bold text-white">This Profile is Private</div>
-              <div className="text-xs text-neutral-400">
+            <div className="p-12 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 text-center space-y-2 shadow-xl">
+              <EyeOff className="w-9 h-9 text-slate-500 dark:text-slate-400 mx-auto" />
+              <div className="text-base font-black text-slate-900 dark:text-white">This Profile is Private</div>
+              <div className="text-xs text-slate-600 dark:text-slate-300">
                 The player has chosen to hide their profile details from the community.
               </div>
             </div>
           ) : (
-            <>
-              {/* Profile Card Header with Avatar Showcase */}
-              <div className="p-5 rounded-2xl backdrop-blur-xl bg-black/40 border border-white/10 flex flex-col items-center text-center space-y-3 relative overflow-hidden">
-                {/* Ambient Glow */}
-                <div
-                  className="absolute w-36 h-36 rounded-full blur-2xl opacity-25 -top-6 -z-10"
-                  style={{ backgroundColor: currentAvatarConfig?.color || '#38bdf8' }}
-                />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* Left Column: Avatar Showcase + Edit Pencil + Username + Visibility + Equipped Gear */}
+              <div className="lg:col-span-5 space-y-5">
+                <div className="p-6 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 shadow-xl flex flex-col items-center text-center space-y-4 relative overflow-hidden">
+                  <div
+                    className="absolute w-44 h-44 rounded-full blur-3xl opacity-30 -top-10 -z-10"
+                    style={{ backgroundColor: currentAvatarConfig?.color || '#38bdf8' }}
+                  />
 
-                {/* Avatar Display */}
-                <div className="p-3 rounded-2xl backdrop-blur-xl bg-black/50 border border-white/15 shadow-xl">
-                  <AvatarRenderer avatar={currentAvatarConfig} size={56} />
-                </div>
-
-                {/* Name / Edit */}
-                {isSelf && isEditingName ? (
-                  <div className="flex items-center gap-2 w-full max-w-xs">
-                    <input
-                      type="text"
-                      value={nameInput}
-                      onChange={(e) => setNameInput(e.target.value)}
-                      maxLength={24}
-                      className="flex-1 px-3 py-1.5 rounded-xl bg-black/60 border border-white/20 text-xs text-white focus:outline-none focus:border-indigo-400 text-center font-bold"
-                    />
-                    <button
-                      onClick={handleSaveName}
-                      className="p-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition cursor-pointer"
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-center gap-2">
-                    <span className="text-base font-black text-white">{profile.name}</span>
+                  <div className="relative">
+                    <div className="p-4 rounded-3xl backdrop-blur-xl bg-white/70 dark:bg-white/10 border border-white/85 dark:border-white/20 shadow-lg">
+                      <AvatarRenderer avatar={currentAvatarConfig} size={68} />
+                    </div>
                     {isSelf && (
                       <button
+                        type="button"
                         onClick={() => {
                           sounds.playClick();
-                          setIsEditingName(true);
+                          setIsEditingAvatar(true);
                         }}
-                        title="Edit Name"
-                        className="p-1 rounded-lg hover:bg-white/10 text-neutral-400 hover:text-white transition cursor-pointer"
+                        title="Edit your avatar look"
+                        className="absolute -bottom-2 -right-2 p-2.5 rounded-2xl backdrop-blur-xl bg-indigo-600/90 hover:bg-indigo-500 text-white border border-white/70 dark:border-white/30 shadow-lg transition transform hover:scale-105 cursor-pointer"
                       >
-                        <Edit2 className="w-3.5 h-3.5" />
+                        <Pencil className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
-                )}
 
-                <div className="text-[10px] text-neutral-400 font-mono">
-                  Player ID: {profile.id.slice(0, 16)}
-                </div>
+                  {isSelf && isEditingName ? (
+                    <div className="w-full p-4 rounded-2xl backdrop-blur-xl bg-white/70 dark:bg-white/10 border border-white/85 dark:border-white/20 shadow-md space-y-3 text-left">
+                      {changeError && (
+                        <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-400/50 text-rose-800 dark:text-rose-200 text-xs font-semibold flex items-center gap-2">
+                          <X className="w-3.5 h-3.5 text-rose-700 dark:text-rose-300 shrink-0" />
+                          <span>{changeError}</span>
+                        </div>
+                      )}
 
-                {/* Visibility Toggle Switch (Self only) */}
-                {isSelf && (
-                  <div className="w-full pt-3 border-t border-white/10 flex items-center justify-between">
-                    <div className="text-left">
-                      <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                        {profile.isPublic ? (
-                          <>
-                            <Eye className="w-3.5 h-3.5 text-emerald-400" />
-                            <span>Public Profile</span>
-                          </>
-                        ) : (
-                          <>
-                            <EyeOff className="w-3.5 h-3.5 text-neutral-400" />
-                            <span>Hidden Profile</span>
-                          </>
-                        )}
-                      </div>
-                      <div className="text-[10px] text-neutral-400 mt-0.5">
-                        {profile.isPublic
-                          ? 'Shows automatically to community'
-                          : 'Hidden from other players'}
-                      </div>
-                    </div>
+                      {(changeFlowState === 'idle' || changeFlowState === 'checking') && (
+                        <div className="space-y-2">
+                          <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">
+                            Change Username
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={nameInput}
+                              onChange={(e) => setNameInput(e.target.value)}
+                              maxLength={32}
+                              placeholder="Enter new username"
+                              disabled={isProcessing}
+                              className="flex-1 px-3 py-2 rounded-xl backdrop-blur-md bg-white/80 dark:bg-slate-900/60 border border-white/85 dark:border-white/20 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 font-bold"
+                            />
+                            <button
+                              id="changebutton"
+                              onClick={handleChangeButtonClick}
+                              disabled={isProcessing || !nameInput.trim()}
+                              className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs transition cursor-pointer disabled:opacity-50 shrink-0 flex items-center gap-1.5"
+                            >
+                              {isProcessing ? (
+                                <>
+                                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                  <span>Checking...</span>
+                                </>
+                              ) : (
+                                <span>Change</span>
+                              )}
+                            </button>
+                          </div>
 
-                    <button
-                      type="button"
-                      onClick={handleTogglePublic}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        profile.isPublic ? 'bg-emerald-600' : 'bg-neutral-700'
-                      }`}
-                    >
-                      <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
-                          profile.isPublic ? 'translate-x-5' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* REAL ITEMS SHOWCASE: Visual Models of Equipped Items (Not just flat colors) */}
-              <div className="p-4 rounded-2xl backdrop-blur-xl bg-black/40 border border-white/10 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="text-xs font-black text-neutral-300 uppercase tracking-wider flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Equipped Items & Accessories</span>
-                  </div>
-                  <span className="text-[10px] text-neutral-400">Actual in-game visual model</span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {/* Item 1: Real Hat Graphic */}
-                  <div className="p-3 rounded-2xl backdrop-blur-xl bg-black/50 border border-white/10 flex flex-col items-center text-center space-y-1.5">
-                    <div className="h-10 flex items-center justify-center">
-                      <RealItemGraphic
-                        category="hat"
-                        styleName={currentAvatarConfig?.hat || 'none'}
-                        customImg={currentAvatarConfig?.customHatImg}
-                      />
-                    </div>
-                    <div className="text-[11px] font-bold text-white capitalize truncate max-w-full">
-                      {currentAvatarConfig?.customHatImg ? 'Custom Hat' : currentAvatarConfig?.hat || 'None'}
-                    </div>
-                    <div className="text-[9px] uppercase tracking-wider text-neutral-400 font-bold">
-                      Headpiece
-                    </div>
-                  </div>
-
-                  {/* Item 2: Real Eyes Graphic */}
-                  <div className="p-3 rounded-2xl backdrop-blur-xl bg-black/50 border border-white/10 flex flex-col items-center text-center space-y-1.5">
-                    <div className="h-10 flex items-center justify-center">
-                      <RealItemGraphic
-                        category="eye"
-                        styleName={currentAvatarConfig?.eyeStyle || 'normal'}
-                      />
-                    </div>
-                    <div className="text-[11px] font-bold text-white capitalize truncate max-w-full">
-                      {currentAvatarConfig?.eyeStyle || 'Classic'}
-                    </div>
-                    <div className="text-[9px] uppercase tracking-wider text-neutral-400 font-bold">
-                      Eye Style
-                    </div>
-                  </div>
-
-                  {/* Item 3: Real Motion Trail Graphic */}
-                  <div className="p-3 rounded-2xl backdrop-blur-xl bg-black/50 border border-white/10 flex flex-col items-center text-center space-y-1.5">
-                    <div className="h-10 flex items-center justify-center">
-                      <RealItemGraphic
-                        category="trail"
-                        styleName={currentAvatarConfig?.trail || 'none'}
-                      />
-                    </div>
-                    <div className="text-[11px] font-bold text-white capitalize truncate max-w-full">
-                      {currentAvatarConfig?.trail || 'None'}
-                    </div>
-                    <div className="text-[9px] uppercase tracking-wider text-neutral-400 font-bold">
-                      Aura Trail
-                    </div>
-                  </div>
-
-                  {/* Item 4: Real Character Skin / Color */}
-                  <div className="p-3 rounded-2xl backdrop-blur-xl bg-black/50 border border-white/10 flex flex-col items-center text-center space-y-1.5">
-                    <div className="h-10 flex items-center justify-center">
-                      <RealItemGraphic
-                        category="color"
-                        styleName="custom"
-                        colorHex={currentAvatarConfig?.color || '#ffffff'}
-                      />
-                    </div>
-                    <div className="text-[11px] font-bold text-white font-mono uppercase truncate max-w-full">
-                      {currentAvatarConfig?.color || '#FFFFFF'}
-                    </div>
-                    <div className="text-[9px] uppercase tracking-wider text-neutral-400 font-bold">
-                      Body Tint
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Stats Grid */}
-              <div className="grid grid-cols-3 gap-2.5">
-                <div className="p-3 rounded-2xl backdrop-blur-xl bg-black/40 border border-white/10 text-center space-y-1">
-                  <Flag className="w-4 h-4 text-emerald-400 mx-auto" />
-                  <div className="text-lg font-black font-mono text-white">{profile.mapsCleared}</div>
-                  <div className="text-[10px] text-neutral-400 font-bold uppercase">Maps Cleared</div>
-                </div>
-
-                <div className="p-3 rounded-2xl backdrop-blur-xl bg-black/40 border border-white/10 text-center space-y-1">
-                  <Layers className="w-4 h-4 text-indigo-400 mx-auto" />
-                  <div className="text-lg font-black font-mono text-white">{profile.mapsCreated}</div>
-                  <div className="text-[10px] text-neutral-400 font-bold uppercase">Maps Created</div>
-                </div>
-
-                <div className="p-3 rounded-2xl backdrop-blur-xl bg-black/40 border border-white/10 text-center space-y-1">
-                  <Package className="w-4 h-4 text-purple-400 mx-auto" />
-                  <div className="text-lg font-black font-mono text-white">{profile.addonsCreated}</div>
-                  <div className="text-[10px] text-neutral-400 font-bold uppercase">Add-ons Created</div>
-                </div>
-              </div>
-
-              {/* Published Maps Section */}
-              {userMaps.length > 0 && (
-                <div className="space-y-2">
-                  <div className="text-xs font-black text-neutral-300 uppercase tracking-wider">
-                    Published Maps ({userMaps.length})
-                  </div>
-                  <div className="space-y-1.5 max-h-40 overflow-y-auto">
-                    {userMaps.map((m) => (
-                      <div
-                        key={m.id}
-                        className="p-2.5 rounded-xl backdrop-blur-xl bg-black/40 border border-white/10 flex items-center justify-between hover:bg-black/60 transition"
-                      >
-                        <div>
-                          <div className="text-xs font-bold text-white">{m.title}</div>
-                          <div className="text-[10px] text-neutral-400">
-                            {m.theme || 'Grassland'} · {m.playCount || 0} plays
+                          <div className="flex justify-end pt-1">
+                            <button
+                              type="button"
+                              onClick={cancelChangeFlow}
+                              className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold transition cursor-pointer"
+                            >
+                              Cancel
+                            </button>
                           </div>
                         </div>
-                        {onPlayMap && (
-                          <button
-                            onClick={() => {
-                              sounds.playClick();
-                              onClose();
-                              onPlayMap(m);
-                            }}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold text-[11px] transition cursor-pointer"
-                          >
-                            Play
-                          </button>
-                        )}
+                      )}
+
+                      {changeFlowState === 'exists' && (
+                        <form onSubmit={handleLoginExistingAccount} className="space-y-3">
+                          <div className="p-3 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-400/35">
+                            <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                              <Lock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-300" />
+                              <span>Type the password</span>
+                            </div>
+                            <div className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">
+                              The username <span className="font-bold text-slate-900 dark:text-white">"{nameInput.trim()}"</span> exists. Type the password to log in and sync maps to this username.
+                            </div>
+                          </div>
+
+                          <input
+                            type="password"
+                            value={passwordInput}
+                            onChange={(e) => setPasswordInput(e.target.value)}
+                            placeholder="Type the password"
+                            required
+                            autoFocus
+                            disabled={isProcessing}
+                            className="w-full px-3 py-2 rounded-xl backdrop-blur-md bg-white/80 dark:bg-slate-900/60 border border-white/85 dark:border-white/20 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 font-bold"
+                          />
+
+                          <div className="flex items-center gap-2 pt-1">
+                            <button
+                              type="submit"
+                              disabled={isProcessing || !passwordInput}
+                              className="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                            >
+                              {isProcessing ? (
+                                <>
+                                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                  <span>Logging in...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Key className="w-3.5 h-3.5" />
+                                  <span>Log In & Sync Maps</span>
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelChangeFlow}
+                              disabled={isProcessing}
+                              className="px-3 py-2 rounded-xl backdrop-blur-md bg-white/75 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-white/85 dark:border-white/20 text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </form>
+                      )}
+
+                      {changeFlowState === 'not_exists' && (
+                        <div className="space-y-3">
+                          <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/40">
+                            <p className="text-xs font-bold text-slate-900 dark:text-white leading-relaxed">
+                              All your maps will get changed to {nameInput.trim()} and the things will sync to your new username.
+                            </p>
+                            <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">
+                              Your maps and created items will be synced to your username in cloud storage so you can edit them anywhere.
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={handleConfirmChangeAndSync}
+                              disabled={isProcessing}
+                              className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                            >
+                              {isProcessing ? (
+                                <>
+                                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                  <span>Syncing...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Check className="w-3.5 h-3.5" />
+                                  <span>Confirm & Sync to {nameInput.trim()}</span>
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelChangeFlow}
+                              disabled={isProcessing}
+                              className="px-3 py-2 rounded-xl backdrop-blur-md bg-white/75 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-white/85 dark:border-white/20 text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-center gap-2">
+                      <span className="text-lg font-black text-slate-900 dark:text-white">{profile.name}</span>
+                      {isSelf && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sounds.playClick();
+                            setNameInput(profile.name);
+                            setIsEditingName(true);
+                            setChangeFlowState('idle');
+                            setChangeError(null);
+                          }}
+                          title="Change Username"
+                          className="p-1.5 rounded-xl backdrop-blur-md bg-white/70 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 border border-white/85 dark:border-white/20 text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white transition cursor-pointer shadow-sm"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                    Player ID: {profile.id.slice(0, 18)}
+                  </div>
+
+                  {isSelf && (
+                    <div className="w-full pt-3 border-t border-white/65 dark:border-white/10 flex items-center justify-between">
+                      <div className="text-left">
+                        <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                          {profile.isPublic ? (
+                            <>
+                              <Eye className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300" />
+                              <span>Public Profile</span>
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                              <span>Hidden Profile</span>
+                            </>
+                          )}
+                        </div>
+                        <div className="text-[10px] text-slate-600 dark:text-slate-300 mt-0.5">
+                          {profile.isPublic
+                            ? 'Shown automatically to the community'
+                            : 'Hidden from other players'}
+                        </div>
                       </div>
-                    ))}
+
+                      <button
+                        type="button"
+                        onClick={handleTogglePublic}
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                          profile.isPublic ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-white/20'
+                        }`}
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                            profile.isPublic ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Equipped Items & Accessories */}
+                <div className="p-5 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 shadow-xl space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-300" />
+                      <span>Avatar Look</span>
+                    </div>
+                    {isSelf ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sounds.playClick();
+                          setIsEditingAvatar(true);
+                        }}
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-xl backdrop-blur-md bg-white/70 hover:bg-white dark:bg-white/10 dark:hover:bg-white/20 border border-white/85 dark:border-white/20 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 transition cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+                    ) : (
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400">Saved to cloud</span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="p-3 rounded-2xl backdrop-blur-xl bg-white/65 dark:bg-white/10 border border-white/85 dark:border-white/15 flex flex-col items-center text-center space-y-1.5">
+                      <div className="h-10 flex items-center justify-center">
+                        <RealItemGraphic
+                          category="hat"
+                          styleName={currentAvatarConfig?.hat || 'none'}
+                          customImg={currentAvatarConfig?.customHatImg}
+                        />
+                      </div>
+                      <div className="text-[11px] font-bold text-slate-900 dark:text-white capitalize truncate max-w-full">
+                        {currentAvatarConfig?.customHatImg ? 'Custom Hat' : currentAvatarConfig?.hat || 'None'}
+                      </div>
+                      <div className="text-[9px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                        Headpiece
+                      </div>
+                    </div>
+
+                    <div className="p-3 rounded-2xl backdrop-blur-xl bg-white/65 dark:bg-white/10 border border-white/85 dark:border-white/15 flex flex-col items-center text-center space-y-1.5">
+                      <div className="h-10 flex items-center justify-center">
+                        <RealItemGraphic
+                          category="eye"
+                          styleName={currentAvatarConfig?.eyeStyle || 'normal'}
+                        />
+                      </div>
+                      <div className="text-[11px] font-bold text-slate-900 dark:text-white capitalize truncate max-w-full">
+                        {currentAvatarConfig?.eyeStyle || 'Classic'}
+                      </div>
+                      <div className="text-[9px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                        Eye Style
+                      </div>
+                    </div>
+
+                    <div className="p-3 rounded-2xl backdrop-blur-xl bg-white/65 dark:bg-white/10 border border-white/85 dark:border-white/15 flex flex-col items-center text-center space-y-1.5">
+                      <div className="h-10 flex items-center justify-center">
+                        <RealItemGraphic
+                          category="trail"
+                          styleName={currentAvatarConfig?.trail || 'none'}
+                        />
+                      </div>
+                      <div className="text-[11px] font-bold text-slate-900 dark:text-white capitalize truncate max-w-full">
+                        {currentAvatarConfig?.trail || 'None'}
+                      </div>
+                      <div className="text-[9px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                        Aura Trail
+                      </div>
+                    </div>
+
+                    <div className="p-3 rounded-2xl backdrop-blur-xl bg-white/65 dark:bg-white/10 border border-white/85 dark:border-white/15 flex flex-col items-center text-center space-y-1.5">
+                      <div className="h-10 flex items-center justify-center">
+                        <RealItemGraphic
+                          category="color"
+                          styleName="custom"
+                          colorHex={currentAvatarConfig?.color || '#ffffff'}
+                        />
+                      </div>
+                      <div className="text-[11px] font-bold text-slate-900 dark:text-white font-mono uppercase truncate max-w-full">
+                        {currentAvatarConfig?.color || '#FFFFFF'}
+                      </div>
+                      <div className="text-[9px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+                        Body Tint
+                      </div>
+                    </div>
                   </div>
                 </div>
-              )}
+              </div>
 
-              {/* Published Add-ons Section */}
-              {userAddons.length > 0 && (
-                <div className="space-y-2">
-                  <div className="text-xs font-black text-neutral-300 uppercase tracking-wider">
-                    Published Add-ons ({userAddons.length})
+              {/* Right Column: Stats + Maps + Worlds + Add-ons + Plugins */}
+              <div className="lg:col-span-7 space-y-5">
+                {/* Comprehensive Stats Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div className="p-4 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 shadow-xl text-center space-y-1">
+                    <Flag className="w-5 h-5 text-emerald-600 dark:text-emerald-300 mx-auto" />
+                    <div className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+                      {profile.mapsCleared || 0}
+                    </div>
+                    <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold uppercase">
+                      Maps Won
+                    </div>
                   </div>
-                  <div className="space-y-1.5 max-h-40 overflow-y-auto">
-                    {userAddons.map((ad) => {
-                      const installed = isAddonInstalled(ad.id);
-                      return (
+
+                  <div className="p-4 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 shadow-xl text-center space-y-1">
+                    <Trophy className="w-5 h-5 text-amber-600 dark:text-amber-300 mx-auto" />
+                    <div className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+                      {profile.partiesWon || 0}
+                    </div>
+                    <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold uppercase">
+                      Parties Won
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 shadow-xl text-center space-y-1">
+                    <Layers className="w-5 h-5 text-indigo-600 dark:text-indigo-300 mx-auto" />
+                    <div className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+                      {totalMapsCount}
+                    </div>
+                    <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold uppercase">
+                      Maps
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 shadow-xl text-center space-y-1">
+                    <Globe className="w-5 h-5 text-orange-600 dark:text-orange-300 mx-auto" />
+                    <div className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+                      {userWorlds.length}
+                    </div>
+                    <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold uppercase">
+                      Worlds
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 shadow-xl text-center space-y-1">
+                    <Package className="w-5 h-5 text-fuchsia-600 dark:text-fuchsia-300 mx-auto" />
+                    <div className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+                      {totalAddonsCount}
+                    </div>
+                    <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold uppercase">
+                      Add-ons
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 shadow-xl text-center space-y-1">
+                    <Blocks className="w-5 h-5 text-sky-600 dark:text-sky-300 mx-auto" />
+                    <div className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+                      {userPlugins.length}
+                    </div>
+                    <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold uppercase">
+                      Plugins
+                    </div>
+                  </div>
+                </div>
+
+                {/* Maps Section */}
+                <div className="p-5 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 shadow-xl space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                      <Layers className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-300" />
+                      <span>Maps ({userMaps.length})</span>
+                    </div>
+                    {loadingCreations && <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-500" />}
+                  </div>
+
+                  {userMaps.length === 0 ? (
+                    <div className="p-5 rounded-2xl backdrop-blur-md bg-white/45 dark:bg-white/5 border border-white/75 dark:border-white/15 text-center text-xs text-slate-600 dark:text-slate-300">
+                      No maps created or published yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                      {userMaps.map((m) => (
                         <div
-                          key={ad.id}
-                          className="p-2.5 rounded-xl backdrop-blur-xl bg-black/40 border border-white/10 flex items-center justify-between hover:bg-black/60 transition"
+                          key={m.id}
+                          className="p-3 rounded-2xl backdrop-blur-xl bg-white/65 dark:bg-white/10 border border-white/85 dark:border-white/15 flex items-center justify-between hover:bg-white/85 dark:hover:bg-white/20 transition shadow-sm"
                         >
-                          <div className="flex items-center gap-2.5">
-                            <div className="p-1.5 rounded-lg bg-purple-500/20 border border-purple-500/30 text-purple-300">
-                              <Package className="w-3.5 h-3.5" />
+                          <div className="min-w-0 pr-3">
+                            <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{m.title}</div>
+                            <div className="text-[10px] text-slate-600 dark:text-slate-300">
+                              {m.theme || 'Grassland'} · {m.difficulty || 'Normal'} · {m.playCount || 0} plays · {m.clearCount || 0} clears
                             </div>
-                            <div>
-                              <div className="text-xs font-bold text-white">{ad.title}</div>
-                              <div className="text-[10px] text-neutral-400">
-                                {ad.elements?.length || 0} blocks · {ad.hats?.length || 0} hats · {ad.installCount || 1} installs
+                          </div>
+                          {onPlayMap && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                sounds.playClick();
+                                onClose();
+                                onPlayMap(m);
+                              }}
+                              className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-[11px] flex items-center gap-1 transition cursor-pointer shrink-0 shadow-sm"
+                            >
+                              <Play className="w-3 h-3 fill-current" />
+                              <span>Play</span>
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Worlds Section */}
+                <div className="p-5 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 shadow-xl space-y-3">
+                  <div className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                    <Globe className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
+                    <span>Worlds ({userWorlds.length})</span>
+                  </div>
+
+                  {userWorlds.length === 0 ? (
+                    <div className="p-5 rounded-2xl backdrop-blur-md bg-white/45 dark:bg-white/5 border border-white/75 dark:border-white/15 text-center text-xs text-slate-600 dark:text-slate-300">
+                      No worlds created yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                      {userWorlds.map((w) => (
+                        <div
+                          key={w.id}
+                          className="p-3 rounded-2xl backdrop-blur-xl bg-white/65 dark:bg-white/10 border border-white/85 dark:border-white/15 flex items-center justify-between hover:bg-white/85 dark:hover:bg-white/20 transition shadow-sm"
+                        >
+                          <div className="min-w-0 pr-3">
+                            <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{w.title}</div>
+                            <div className="text-[10px] text-slate-600 dark:text-slate-300">
+                              {w.levels?.length || 0} stages · {w.playCount || 0} plays · {w.clearCount || 0} clears
+                            </div>
+                          </div>
+                          {onPlayWorld && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                sounds.playClick();
+                                onClose();
+                                onPlayWorld(w);
+                              }}
+                              className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-bold text-[11px] flex items-center gap-1 transition cursor-pointer shrink-0 shadow-sm"
+                            >
+                              <Play className="w-3 h-3 fill-current" />
+                              <span>Open</span>
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Add-ons Section */}
+                <div className="p-5 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 shadow-xl space-y-3">
+                  <div className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                    <Package className="w-3.5 h-3.5 text-fuchsia-600 dark:text-fuchsia-300" />
+                    <span>Add-ons ({userAddons.length})</span>
+                  </div>
+
+                  {userAddons.length === 0 ? (
+                    <div className="p-5 rounded-2xl backdrop-blur-md bg-white/45 dark:bg-white/5 border border-white/75 dark:border-white/15 text-center text-xs text-slate-600 dark:text-slate-300">
+                      No add-ons published yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                      {userAddons.map((ad) => {
+                        const installed = addonVersion >= 0 && isAddonInstalled(ad.id);
+                        return (
+                          <div
+                            key={ad.id}
+                            className="p-3 rounded-2xl backdrop-blur-xl bg-white/65 dark:bg-white/10 border border-white/85 dark:border-white/15 flex items-center justify-between hover:bg-white/85 dark:hover:bg-white/20 transition shadow-sm"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0 pr-3">
+                              <div className="p-2 rounded-xl bg-fuchsia-500/15 border border-fuchsia-300 dark:border-fuchsia-400/40 text-fuchsia-700 dark:text-fuchsia-300 shrink-0">
+                                <Package className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{ad.title}</div>
+                                <div className="text-[10px] text-slate-600 dark:text-slate-300">
+                                  {ad.elements?.length || 0} blocks · {ad.hats?.length || 0} hats · {ad.themes?.length || 0} themes · {ad.installCount || 1} installs
+                                </div>
                               </div>
                             </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                sounds.playClick();
+                                installAddon(ad);
+                                setAddonVersion((v) => v + 1);
+                                if (onOpenAddonStudio) {
+                                  onClose();
+                                  onOpenAddonStudio();
+                                }
+                              }}
+                              className={`px-3 py-1.5 rounded-xl font-bold text-[11px] transition cursor-pointer shrink-0 ${
+                                installed
+                                  ? 'backdrop-blur-md bg-emerald-500/20 border border-emerald-400/45 text-emerald-800 dark:text-emerald-200'
+                                  : 'bg-fuchsia-600 hover:bg-fuchsia-500 text-white'
+                              }`}
+                            >
+                              {installed ? 'Installed' : 'Get Add-on'}
+                            </button>
                           </div>
-                          <button
-                            onClick={() => {
-                              sounds.playClick();
-                              installAddon(ad);
-                              onClose();
-                              onOpenAddonStudio?.();
-                            }}
-                            className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition cursor-pointer ${
-                              installed
-                                ? 'bg-white/10 text-neutral-300'
-                                : 'bg-indigo-600 hover:bg-indigo-500 text-white'
-                            }`}
-                          >
-                            {installed ? 'Installed' : 'Get Add-on'}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
-            </>
+
+                {/* Plugins Section */}
+                <div className="p-5 rounded-3xl backdrop-blur-2xl bg-white/55 dark:bg-white/[0.08] border border-white/80 dark:border-white/20 shadow-xl space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                      <Blocks className="w-3.5 h-3.5 text-sky-600 dark:text-sky-300" />
+                      <span>Plugins ({userPlugins.length})</span>
+                    </div>
+                    {isSelf && onOpenPlugins && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sounds.playClick();
+                          onClose();
+                          onOpenPlugins();
+                        }}
+                        className="text-[11px] font-bold text-sky-700 dark:text-sky-300 hover:underline cursor-pointer"
+                      >
+                        Open Plugins
+                      </button>
+                    )}
+                  </div>
+
+                  {userPlugins.length === 0 ? (
+                    <div className="p-5 rounded-2xl backdrop-blur-md bg-white/45 dark:bg-white/5 border border-white/75 dark:border-white/15 text-center text-xs text-slate-600 dark:text-slate-300">
+                      No plugins created yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                      {userPlugins.map((plg) => {
+                        const installed = pluginVersion >= 0 && isPluginInstalled(plg.id);
+                        const enabled = pluginVersion >= 0 && isPluginEnabled(plg.id);
+                        return (
+                          <div
+                            key={plg.id}
+                            className="p-3 rounded-2xl backdrop-blur-xl bg-white/65 dark:bg-white/10 border border-white/85 dark:border-white/15 flex items-center justify-between gap-3 hover:bg-white/85 dark:hover:bg-white/20 transition shadow-sm"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="p-2 rounded-xl bg-sky-500/15 border border-sky-300 dark:border-sky-400/40 text-sky-700 dark:text-sky-300 shrink-0">
+                                <Blocks className="w-3.5 h-3.5" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{plg.title}</div>
+                                <div className="text-[10px] text-slate-600 dark:text-slate-300">
+                                  {plg.items?.length || 0} item(s) · {plg.installCount || 1} installs
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {installed && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    sounds.playClick();
+                                    togglePluginEnabled(plg.id);
+                                    setPluginVersion((v) => v + 1);
+                                  }}
+                                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 border cursor-pointer transition ${
+                                    enabled
+                                      ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-800 dark:text-emerald-200'
+                                      : 'backdrop-blur-md bg-white/70 dark:bg-white/10 border-white/80 dark:border-white/20 text-slate-600 dark:text-slate-300'
+                                  }`}
+                                >
+                                  <Power className="w-3 h-3" />
+                                  <span>{enabled ? 'Enabled' : 'Disabled'}</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  sounds.playClick();
+                                  if (installed) uninstallPlugin(plg.id);
+                                  else installPlugin(plg);
+                                  setPluginVersion((v) => v + 1);
+                                }}
+                                className={`px-3 py-1.5 rounded-xl font-bold text-[11px] flex items-center gap-1 transition cursor-pointer ${
+                                  installed
+                                    ? 'backdrop-blur-md bg-white/70 dark:bg-white/15 border border-white/80 dark:border-white/20 text-slate-700 dark:text-slate-200'
+                                    : 'bg-sky-600 hover:bg-sky-500 text-white'
+                                }`}
+                              >
+                                {installed ? (
+                                  <CheckCircle2 className="w-3 h-3" />
+                                ) : (
+                                  <Download className="w-3 h-3" />
+                                )}
+                                <span>{installed ? 'Installed' : 'Install'}</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
           )}
         </div>
-      </div>
-    </div>
+      </FullScreenGlassShell>
+
+      {isSelf && isEditingAvatar && (
+        <AvatarCustomizer
+          avatar={currentAvatarConfig}
+          onChange={handleAvatarChangeFromProfile}
+          onClose={handleCloseAvatarEditor}
+          backLabel="Back to Profile"
+          zIndexClass="z-[60]"
+        />
+      )}
+    </>
   );
 };
